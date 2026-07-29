@@ -240,6 +240,10 @@ const TripPage = () => {
         </div>
       </section>
 
+      {/* Airbnb-style 5-photo grid + lightbox */}
+      <TripPhotoShowcase slug={slug} title={trip.title} heroImage={heroSrc} />
+
+
       {/* Quick-facts strip */}
       <section className="bg-slate-900 border-y border-white/10 sticky top-0 z-30 backdrop-blur-md bg-slate-900/85">
         <div className="hidden md:grid container mx-auto px-6 lg:px-8 grid-cols-5 gap-4 py-4 text-sm">
