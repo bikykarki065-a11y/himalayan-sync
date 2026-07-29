@@ -319,7 +319,7 @@ const TrekDetail = () => {
     .map(g => g.image_url);
   const dbVideoItems = galleryItems.filter(g => g.media_type === "video");
   const HIMALAYAN_FALLBACK_GALLERY = [
-    "https://images.unsplash.com/photo-1544015759-62b1cb0fbf1c?w=1600&q=80&auto=format&fit=crop",
+    "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=1600&q=80&auto=format&fit=crop",
     "https://images.unsplash.com/photo-1486911278844-a81c5267e227?w=1600&q=80&auto=format&fit=crop",
     "https://images.unsplash.com/photo-1516575150278-77136aed6920?w=1600&q=80&auto=format&fit=crop",
     "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1600&q=80&auto=format&fit=crop",
