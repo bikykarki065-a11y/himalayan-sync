@@ -1,0 +1,140 @@
+import { useEffect, useMemo, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import HeroPhotoGrid from "@/components/HeroPhotoGrid";
+import Lightbox from "@/components/Lightbox";
+
+import heliLandingAsset from "@/assets/heli-landing.jpg.asset.json";
+import heliOverHimalayasAsset from "@/assets/heli-over-himalayas.jpg.asset.json";
+import luklaAirportAsset from "@/assets/lukla-airport.jpg.asset.json";
+import thameVillageAsset from "@/assets/thame-village.jpg.asset.json";
+import ebcStoneAsset from "@/assets/ebc-stone.jpg.asset.json";
+
+/** Graceful high-res Himalayan stock fallback used when nothing else exists. */
+const STOCK_FALLBACK = [
+  "https://images.unsplash.com/photo-1544015759-62b1cb0fbf1c?w=1600&q=80&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1486911278844-a81c5267e227?w=1600&q=80&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1516575150278-77136aed6920?w=1600&q=80&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1600&q=80&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1519681393784-d120267933ba?w=1600&q=80&auto=format&fit=crop",
+];
+
+/** Curated defaults for signature trips (used only until an admin uploads photos). */
+const SLUG_DEFAULT_GALLERIES: Record<string, string[]> = {
+  "everest-view-heli-trek": [
+    heliLandingAsset.url,      // 1. Heli landing on mountain pad
+    ebcStoneAsset.url,         // 2. Group at Everest Base Camp marker
+    luklaAirportAsset.url,     // 3. Lukla airport runway view
+    thameVillageAsset.url,     // 4. Himalayan valley village aerial view
+    heliOverHimalayasAsset.url,// 5. Red helicopter near a snowy peak
+  ],
+};
+
+const normalize = (s: string) =>
+  (s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+
+interface Props {
+  slug: string;
+  title: string;
+  /** Hero image already resolved by the page, used as a last-resort filler. */
+  heroImage?: string;
+}
+
+/**
+ * Airbnb-style 5-photo grid + full-screen lightbox for a trip/trek.
+ * Source priority: adventure_gallery rows → adventures.gallery_images column →
+ * curated slug defaults → Himalayan stock photos.
+ */
+const TripPhotoShowcase = ({ slug, title, heroImage }: Props) => {
+  const [dbImages, setDbImages] = useState<string[]>([]);
+  const [captions, setCaptions] = useState<Record<string, string>>({});
+  const [index, setIndex] = useState<number | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const { data: adv } = await (supabase as any)
+          .from("adventures")
+          .select("id, gallery_images, main_image")
+          .eq("slug", slug)
+          .maybeSingle();
+
+        let images: string[] = [];
+        const caps: Record<string, string> = {};
+
+        if (adv?.id) {
+          const { data: rows } = await (supabase as any)
+            .from("adventure_gallery")
+            .select("image_url, media_type, caption, sort_order")
+            .eq("adventure_id", adv.id)
+            .order("sort_order", { ascending: true });
+          images = (rows || [])
+            .filter((r: any) => r?.image_url && r?.media_type !== "video")
+            .map((r: any) => {
+              if (r.caption) caps[r.image_url] = r.caption;
+              return r.image_url as string;
+            });
+        }
+
+        if (!images.length && Array.isArray(adv?.gallery_images)) {
+          images = (adv.gallery_images as any[]).filter(
+            (u) => typeof u === "string" && u.length > 0,
+          );
+        }
+        if (!images.length && adv?.main_image) images = [adv.main_image];
+
+        if (!cancelled) {
+          setDbImages(images);
+          setCaptions(caps);
+        }
+      } catch {
+        /* offline / table missing — fall back below */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
+
+  const images = useMemo(() => {
+    const slugDefault =
+      SLUG_DEFAULT_GALLERIES[normalize(slug)] ||
+      SLUG_DEFAULT_GALLERIES[normalize(title).replace(/-\d+-days?$/, "")];
+
+    const base =
+      dbImages.length >= 2
+        ? dbImages
+        : slugDefault
+          ? slugDefault
+          : [...(heroImage ? [heroImage] : []), ...dbImages, ...STOCK_FALLBACK];
+
+    const pool = Array.from(new Set(base.filter(Boolean)));
+    // Ensure at least 5 slots for the grid
+    while (pool.length < 5) pool.push(STOCK_FALLBACK[pool.length % STOCK_FALLBACK.length]);
+    return pool;
+  }, [dbImages, slug, title, heroImage]);
+
+  const gridImages = images.slice(0, 5);
+
+  return (
+    <section className="bg-background py-8 md:py-12">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+        <HeroPhotoGrid
+          images={gridImages}
+          alt={title}
+          onOpen={(i) => setIndex(i)}
+          onSeeAll={() => setIndex(0)}
+        />
+      </div>
+
+      <Lightbox
+        items={images.map((src) => ({ src, title, caption: captions?.[src] ?? null }))}
+        index={index}
+        onClose={() => setIndex(null)}
+        onNavigate={(i) => setIndex(i)}
+      />
+    </section>
+  );
+};
+
+export default TripPhotoShowcase;
