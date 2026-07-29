@@ -23,6 +23,8 @@ import Footer from "@/components/Footer";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import { tripBySlug, TripCategory } from "@/data/tripCatalog";
 import { heroForTrip, isVideoUrl, TRIP_HERO_KEY_PREFIX } from "@/data/tripHeroMap";
+import TripPhotoShowcase from "@/components/TripPhotoShowcase";
+
 import { useEffect, useMemo, useState } from "react";
 
 const heroByCategory: Record<TripCategory, string> = {
