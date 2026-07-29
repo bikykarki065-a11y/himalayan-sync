@@ -1,5 +1,10 @@
 import { Camera } from "lucide-react";
 import { motion } from "framer-motion";
+import trekEverest from "@/assets/trek-everest.jpg";
+import trekEbcHero from "@/assets/trek-ebc-hero.jpg";
+import trekGokyo from "@/assets/trek-gokyo.jpg";
+import trekAnnapurna from "@/assets/trek-annapurna.jpg";
+import trekLangtang from "@/assets/trek-langtang.jpg";
 
 interface Props {
   images: string[]; // exactly 5 (caller pads/falls back)
@@ -8,14 +13,9 @@ interface Props {
   alt: string;
 }
 
-/** Graceful fallback stock photos when a gallery image fails to load. */
-const FALLBACK = [
-  "https://images.unsplash.com/photo-1544015759-62b1cb0fbf1c?w=1600&q=80&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1486911278844-a81c5267e227?w=1600&q=80&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1516575150278-77136aed6920?w=1600&q=80&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1600&q=80&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1519681393784-d120267933ba?w=1600&q=80&auto=format&fit=crop",
-];
+/** Graceful fallback Himalayan photos when a gallery image fails to load. */
+const FALLBACK = [trekEverest, trekEbcHero, trekGokyo, trekAnnapurna, trekLangtang];
+
 
 /**
  * Premium asymmetric 5-photo hero grid.
