@@ -48,13 +48,46 @@ const t = (
   itinerary: makeItinerary(days, title),
 });
 
+const U = (id: string) =>
+  `https://images.unsplash.com/photo-${id}?w=1600&q=80&auto=format&fit=crop`;
+
+// High-resolution Himalayan / Bhutanese imagery pools, one per sub-category.
+const UNSPLASH_BHUTAN_POOL: Record<BhutanSubCategory, string[]> = {
+  culture: [
+    U("1580181566931-4b036e4f68e8"),
+    U("1553856622-d1b352e9a211"),
+    U("1571401835393-8c5f35328320"),
+    U("1544735716-392fe2489ffa"),
+    U("1524492412937-b28074a5d7da"),
+  ],
+  trekking: [
+    U("1544015759-62b1cb0fbf1c"),
+    U("1486911278844-a81c5267e227"),
+    U("1464822759023-fed622ff2c3b"),
+    U("1454496522488-7a8e488e8606"),
+    U("1519681393784-d120267933ba"),
+    U("1506905925346-21bda4d32df4"),
+  ],
+  festival: [
+    U("1519999482648-25049ddd37b1"),
+    U("1533105079780-92b9be482077"),
+    U("1548013146-72479768bada"),
+    U("1512453979798-5ea266f8880c"),
+    U("1528181304800-259b08848526"),
+  ],
+};
+
+const pickBhutanImage = (sub: BhutanSubCategory, seed: string): string => {
+  const pool = UNSPLASH_BHUTAN_POOL?.[sub] ?? UNSPLASH_BHUTAN_POOL.culture;
+  let h = 0;
+  for (let i = 0; i < seed.length; i += 1) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  return pool[h % pool.length];
+};
+
 const UNSPLASH_BHUTAN: Record<BhutanSubCategory, string> = {
-  culture:
-    "https://images.unsplash.com/photo-1580181566931-4b036e4f68e8?w=1600&q=80&auto=format&fit=crop",
-  trekking:
-    "https://images.unsplash.com/photo-1544015759-62b1cb0fbf1c?w=1600&q=80&auto=format&fit=crop",
-  festival:
-    "https://images.unsplash.com/photo-1519999482648-25049ddd37b1?w=1600&q=80&auto=format&fit=crop",
+  culture: UNSPLASH_BHUTAN_POOL.culture[0],
+  trekking: UNSPLASH_BHUTAN_POOL.trekking[0],
+  festival: UNSPLASH_BHUTAN_POOL.festival[0],
 };
 
 export const trips: Trip[] = [
@@ -462,7 +495,7 @@ function bhutanTrip(
     region,
     subCategory,
     maxAltitude,
-    heroImage: UNSPLASH_BHUTAN[subCategory],
+    heroImage: pickBhutanImage(subCategory, slug),
     bestSeason: "Mar–May & Sep–Nov",
     summary,
     highlights: [
