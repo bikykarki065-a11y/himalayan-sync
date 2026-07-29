@@ -48,6 +48,15 @@ const t = (
   itinerary: makeItinerary(days, title),
 });
 
+const UNSPLASH_BHUTAN: Record<BhutanSubCategory, string> = {
+  culture:
+    "https://images.unsplash.com/photo-1580181566931-4b036e4f68e8?w=1600&q=80&auto=format&fit=crop",
+  trekking:
+    "https://images.unsplash.com/photo-1544015759-62b1cb0fbf1c?w=1600&q=80&auto=format&fit=crop",
+  festival:
+    "https://images.unsplash.com/photo-1519999482648-25049ddd37b1?w=1600&q=80&auto=format&fit=crop",
+};
+
 export const trips: Trip[] = [
   // ── Trekking in Nepal ──
   t("everest-view-heli-trek", "Everest View Heli Trek", "trek", 8, "Easy", 1890, "Khumbu",
@@ -431,14 +440,6 @@ export const trips: Trip[] = [
 // All entries use category "bhutan" and a subCategory tag consumed by the
 // /bhutan/:category page. Slugs follow `<name>-<days>-days` for stable
 // deep-links (e.g. /treks/snowman-trek-29-days).
-const UNSPLASH_BHUTAN: Record<BhutanSubCategory, string> = {
-  culture:
-    "https://images.unsplash.com/photo-1580181566931-4b036e4f68e8?w=1600&q=80&auto=format&fit=crop",
-  trekking:
-    "https://images.unsplash.com/photo-1544015759-62b1cb0fbf1c?w=1600&q=80&auto=format&fit=crop",
-  festival:
-    "https://images.unsplash.com/photo-1519999482648-25049ddd37b1?w=1600&q=80&auto=format&fit=crop",
-};
 
 function bhutanTrip(
   slug: string,
