@@ -47,7 +47,12 @@ import Bhutan from "./pages/Bhutan.tsx";
 import OurImpact from "./pages/OurImpact.tsx";
 import OurImpactDetail from "./pages/OurImpactDetail.tsx";
 import AdminImpact from "./pages/AdminImpact.tsx";
+import LegalDocuments from "./pages/LegalDocuments.tsx";
+import Awards from "./pages/Awards.tsx";
+import Fleets from "./pages/Fleets.tsx";
+import AdminCompanyPages from "./pages/AdminCompanyPages.tsx";
 import ScrollToTop from "./components/ScrollToTop";
+
 
 const queryClient = new QueryClient();
 
