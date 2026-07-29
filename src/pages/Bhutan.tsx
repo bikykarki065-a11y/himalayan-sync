@@ -19,14 +19,14 @@ const META: Record<Category, { title: string; kicker: string; blurb: string; her
     kicker: "The Last Shangri-La",
     blurb:
       "Journey through Bhutan's dzongs, monasteries and Himalayan valleys — from Paro's Tiger's Nest to the spiritual heartland of Bumthang.",
-    hero: "https://images.unsplash.com/photo-1580181566931-4b036e4f68e8?w=1920&q=80&auto=format&fit=crop",
+    hero: "https://images.unsplash.com/photo-1531572753322-ad063cecc140?w=1920&q=80&auto=format&fit=crop",
   },
   trekking: {
     title: "Bhutan Trekking Tours",
     kicker: "Land of the Thunder Dragon",
     blurb:
       "From the short Druk Path to the legendary 29-day Snowman Trek — Bhutan's pristine Himalaya remain the world's most untouched trekking wilderness.",
-    hero: "https://images.unsplash.com/photo-1544015759-62b1cb0fbf1c?w=1920&q=80&auto=format&fit=crop",
+    hero: "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=1920&q=80&auto=format&fit=crop",
   },
   festival: {
     title: "Bhutan Festival Packages",

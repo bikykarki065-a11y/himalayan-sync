@@ -54,14 +54,14 @@ const U = (id: string) =>
 // High-resolution Himalayan / Bhutanese imagery pools, one per sub-category.
 const UNSPLASH_BHUTAN_POOL: Record<BhutanSubCategory, string[]> = {
   culture: [
-    U("1580181566931-4b036e4f68e8"),
+    U("1531572753322-ad063cecc140"),
     U("1553856622-d1b352e9a211"),
     U("1571401835393-8c5f35328320"),
     U("1544735716-392fe2489ffa"),
     U("1524492412937-b28074a5d7da"),
   ],
   trekking: [
-    U("1544015759-62b1cb0fbf1c"),
+    U("1476514525535-07fb3b4ae5f1"),
     U("1486911278844-a81c5267e227"),
     U("1464822759023-fed622ff2c3b"),
     U("1454496522488-7a8e488e8606"),
