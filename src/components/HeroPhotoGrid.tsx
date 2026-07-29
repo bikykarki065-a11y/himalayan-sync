@@ -8,6 +8,15 @@ interface Props {
   alt: string;
 }
 
+/** Graceful fallback stock photos when a gallery image fails to load. */
+const FALLBACK = [
+  "https://images.unsplash.com/photo-1544015759-62b1cb0fbf1c?w=1600&q=80&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1486911278844-a81c5267e227?w=1600&q=80&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1516575150278-77136aed6920?w=1600&q=80&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1600&q=80&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1519681393784-d120267933ba?w=1600&q=80&auto=format&fit=crop",
+];
+
 /**
  * Premium asymmetric 5-photo hero grid.
  * Left: 1 large feature image (cols-span-2).
