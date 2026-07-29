@@ -341,14 +341,27 @@ const TrekDetail = () => {
       heliOverHimalayasAsset.url,
     ],
   };
-  const slugDefault = SLUG_DEFAULT_GALLERIES[(slug || "").toLowerCase()];
+  const normalize = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+  const slugKey = normalize(slug || "");
+  const titleKey = normalize(title || "");
+  const isHeliView =
+    slugKey.startsWith("everest-view-heli-trek") ||
+    titleKey.startsWith("everest-view-heli-trek");
+  const slugDefault = isHeliView ? SLUG_DEFAULT_GALLERIES["everest-view-heli-trek"] : undefined;
+  // Admin-managed `gallery_images` array column (when present on the row)
+  const columnGallery: string[] = Array.isArray((adventure as any)?.gallery_images)
+    ? ((adventure as any).gallery_images as any[]).filter((u) => typeof u === "string" && u)
+    : [];
   const displayGalleryImages = dbGalleryImages.length > 0
     ? dbGalleryImages
-    : (slugDefault
-        ? slugDefault
-        : (detail?.galleryImages && detail.galleryImages.length >= 5
-            ? detail.galleryImages
-            : HIMALAYAN_FALLBACK_GALLERY));
+    : columnGallery.length > 0
+      ? columnGallery
+      : (slugDefault
+          ? slugDefault
+          : (detail?.galleryImages && detail.galleryImages.length >= 5
+              ? detail.galleryImages
+              : HIMALAYAN_FALLBACK_GALLERY));
+
 
   // ─── 5-slot Hero Photo Grid ───
   // Admins assign 5 distinct hero slots via /admin/inventory (persisted via tripExtras).

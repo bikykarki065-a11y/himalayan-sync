@@ -23,6 +23,8 @@ import Footer from "@/components/Footer";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import { tripBySlug, TripCategory } from "@/data/tripCatalog";
 import { heroForTrip, isVideoUrl, TRIP_HERO_KEY_PREFIX } from "@/data/tripHeroMap";
+import TripPhotoShowcase from "@/components/TripPhotoShowcase";
+
 import { useEffect, useMemo, useState } from "react";
 
 const heroByCategory: Record<TripCategory, string> = {
@@ -239,6 +241,10 @@ const TripPage = () => {
           </motion.div>
         </div>
       </section>
+
+      {/* Airbnb-style 5-photo grid + lightbox */}
+      <TripPhotoShowcase slug={slug} title={trip.title} heroImage={heroSrc} />
+
 
       {/* Quick-facts strip */}
       <section className="bg-slate-900 border-y border-white/10 sticky top-0 z-30 backdrop-blur-md bg-slate-900/85">

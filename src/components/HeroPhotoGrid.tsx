@@ -1,5 +1,10 @@
 import { Camera } from "lucide-react";
 import { motion } from "framer-motion";
+import trekEverest from "@/assets/trek-everest.jpg";
+import trekEbcHero from "@/assets/trek-ebc-hero.jpg";
+import trekGokyo from "@/assets/trek-gokyo.jpg";
+import trekAnnapurna from "@/assets/trek-annapurna.jpg";
+import trekLangtang from "@/assets/trek-langtang.jpg";
 
 interface Props {
   images: string[]; // exactly 5 (caller pads/falls back)
@@ -7,6 +12,10 @@ interface Props {
   onSeeAll: () => void;
   alt: string;
 }
+
+/** Graceful fallback Himalayan photos when a gallery image fails to load. */
+const FALLBACK = [trekEverest, trekEbcHero, trekGokyo, trekAnnapurna, trekLangtang];
+
 
 /**
  * Premium asymmetric 5-photo hero grid.
@@ -39,6 +48,7 @@ export default function HeroPhotoGrid({ images, onOpen, onSeeAll, alt }: Props) 
             className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
             loading="eager"
             fetchPriority="high"
+            onError={(e) => { (e.currentTarget as HTMLImageElement).src = FALLBACK[0]; }}
           />
         ) : (
           <div className="w-full h-full bg-gradient-to-br from-muted to-muted/60" />
@@ -61,24 +71,26 @@ export default function HeroPhotoGrid({ images, onOpen, onSeeAll, alt }: Props) 
                 alt={`${alt} ${i + 2}`}
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                 loading="lazy"
+                onError={(e) => { (e.currentTarget as HTMLImageElement).src = FALLBACK[(i + 1) % FALLBACK.length]; }}
               />
             ) : (
               <div className="w-full h-full bg-gradient-to-br from-muted to-muted/60" />
             )}
 
-            {/* See all photos overlay on top-right (i === 1) */}
-            {i === 1 && (
+            {/* See all photos overlay on the bottom-right tile (i === 3) */}
+            {i === 3 && (
               <span
                 onClick={(e) => {
                   e.stopPropagation();
                   onSeeAll();
                 }}
-                className="absolute bottom-3 right-3 inline-flex items-center gap-2 bg-white/90 hover:bg-white text-foreground text-xs md:text-sm font-body font-semibold px-3.5 py-2 rounded-full backdrop-blur-md shadow-md transition-all hover:scale-105"
+                className="absolute bottom-3 right-3 inline-flex items-center gap-2 bg-background/80 hover:bg-background text-foreground text-xs md:text-sm font-body font-semibold px-3.5 py-2 rounded-full backdrop-blur-md shadow-md transition-all hover:scale-105"
               >
                 <Camera className="h-3.5 w-3.5" />
                 See all photos
               </span>
             )}
+
           </button>
         ))}
       </div>
