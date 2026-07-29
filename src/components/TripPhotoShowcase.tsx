@@ -9,14 +9,15 @@ import luklaAirportAsset from "@/assets/lukla-airport.jpg.asset.json";
 import thameVillageAsset from "@/assets/thame-village.jpg.asset.json";
 import ebcStoneAsset from "@/assets/ebc-stone.jpg.asset.json";
 
-/** Graceful high-res Himalayan stock fallback used when nothing else exists. */
-const STOCK_FALLBACK = [
-  "https://images.unsplash.com/photo-1544015759-62b1cb0fbf1c?w=1600&q=80&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1486911278844-a81c5267e227?w=1600&q=80&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1516575150278-77136aed6920?w=1600&q=80&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1600&q=80&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1519681393784-d120267933ba?w=1600&q=80&auto=format&fit=crop",
-];
+import trekEverest from "@/assets/trek-everest.jpg";
+import trekEbcHero from "@/assets/trek-ebc-hero.jpg";
+import trekGokyo from "@/assets/trek-gokyo.jpg";
+import trekAnnapurna from "@/assets/trek-annapurna.jpg";
+import trekLangtang from "@/assets/trek-langtang.jpg";
+
+/** Graceful high-res Himalayan fallback used when nothing else exists. */
+const STOCK_FALLBACK = [trekEverest, trekEbcHero, trekGokyo, trekAnnapurna, trekLangtang];
+
 
 /** Curated defaults for signature trips (used only until an admin uploads photos). */
 const SLUG_DEFAULT_GALLERIES: Record<string, string[]> = {
