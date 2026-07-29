@@ -1,3 +1,15 @@
+import bhMonastery from "@/assets/trek-monastery.jpg";
+import bhBhaktapur from "@/assets/trek-bhaktapur.jpg";
+import bhLumbini from "@/assets/trek-lumbini.jpg";
+import bhMustang from "@/assets/trek-mustang.jpg";
+import bhManaslu from "@/assets/trek-manaslu.jpg";
+import bhKanchenjunga from "@/assets/trek-kanchenjunga.jpg";
+import bhMakalu from "@/assets/trek-makalu.jpg";
+import bhDolpo from "@/assets/trek-dolpo.jpg";
+import bhNarphu from "@/assets/trek-narphu.jpg";
+import bhRolwaling from "@/assets/trek-rolwaling.jpg";
+import bhPoonhill from "@/assets/trek-poonhill.jpg";
+
 // Catalog of every navbar destination. Each entry is its own page (no 404s).
 
 export type TripCategory = "trek" | "region" | "bhutan" | "tibet" | "india" | "day-trip";
@@ -52,27 +64,30 @@ const U = (id: string) =>
   `https://images.unsplash.com/photo-${id}?w=1600&q=80&auto=format&fit=crop`;
 
 // High-resolution Himalayan / Bhutanese imagery pools, one per sub-category.
+// Local bundled assets are used first (always resolve), with verified
+// Unsplash Himalayan placeholders mixed in for variety.
 const UNSPLASH_BHUTAN_POOL: Record<BhutanSubCategory, string[]> = {
   culture: [
-    U("1531572753322-ad063cecc140"),
-    U("1553856622-d1b352e9a211"),
+    bhMonastery,
+    bhBhaktapur,
+    bhLumbini,
+    bhMustang,
     U("1571401835393-8c5f35328320"),
-    U("1544735716-392fe2489ffa"),
-    U("1524492412937-b28074a5d7da"),
   ],
   trekking: [
-    U("1476514525535-07fb3b4ae5f1"),
-    U("1486911278844-a81c5267e227"),
-    U("1464822759023-fed622ff2c3b"),
-    U("1454496522488-7a8e488e8606"),
-    U("1519681393784-d120267933ba"),
-    U("1506905925346-21bda4d32df4"),
+    bhManaslu,
+    bhKanchenjunga,
+    bhMakalu,
+    bhDolpo,
+    bhNarphu,
+    bhRolwaling,
+    U("1544735716-392fe2489ffa"),
   ],
   festival: [
-    U("1519999482648-25049ddd37b1"),
-    U("1533105079780-92b9be482077"),
-    U("1548013146-72479768bada"),
-    U("1512453979798-5ea266f8880c"),
+    bhMonastery,
+    bhBhaktapur,
+    bhLumbini,
+    bhPoonhill,
     U("1528181304800-259b08848526"),
   ],
 };
@@ -81,7 +96,13 @@ const pickBhutanImage = (sub: BhutanSubCategory, seed: string): string => {
   const pool = UNSPLASH_BHUTAN_POOL?.[sub] ?? UNSPLASH_BHUTAN_POOL.culture;
   let h = 0;
   for (let i = 0; i < seed.length; i += 1) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
-  return pool[h % pool.length];
+  return pool?.[h % pool.length] ?? bhMonastery;
+};
+
+export const BHUTAN_CATEGORY_HERO: Record<BhutanSubCategory, string> = {
+  culture: bhBhaktapur,
+  trekking: bhKanchenjunga,
+  festival: bhMonastery,
 };
 
 const UNSPLASH_BHUTAN: Record<BhutanSubCategory, string> = {
