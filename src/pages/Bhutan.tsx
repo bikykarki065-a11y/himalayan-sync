@@ -140,7 +140,10 @@ const Bhutan = () => {
                         {trip.summary}
                       </p>
                       <div className="flex items-center gap-4 text-xs text-muted-foreground font-body mb-4">
-                        <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {trip.days} days</span>
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="h-3.5 w-3.5" />
+                          {`${String(Math.max((trip?.days ?? 1) - 1, 0)).padStart(2, "0")} Nights / ${String(trip?.days ?? 1).padStart(2, "0")} Days`}
+                        </span>
                         {trip.region && (
                           <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {trip.region}</span>
                         )}
