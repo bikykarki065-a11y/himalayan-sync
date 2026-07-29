@@ -12,11 +12,19 @@ import { supabase } from "@/integrations/supabase/client";
 const asArray = (v: unknown): string[] =>
   Array.isArray(v) ? (v.filter((x) => typeof x === "string" && x.length > 0) as string[]) : [];
 
+const withTimeout = <T,>(promise: Promise<T>, ms = 6000): Promise<T | null> =>
+  Promise.race([
+    promise,
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), ms)),
+  ]);
+
 async function safeSelect<T>(table: string, fallback: T[]): Promise<T[]> {
   try {
-    const { data, error } = await (supabase.from as any)(table)
-      .select("*")
-      .order("sort_order", { ascending: true });
+    const res = await withTimeout(
+      (supabase.from as any)(table).select("*").order("sort_order", { ascending: true }),
+    );
+    if (!res) return fallback;
+    const { data, error } = res as { data: any[] | null; error: unknown };
     if (error) throw error;
     const rows = (data ?? []) as any[];
     const visible = rows.filter((r) => r?.is_visible !== false);
@@ -25,6 +33,7 @@ async function safeSelect<T>(table: string, fallback: T[]): Promise<T[]> {
     return fallback;
   }
 }
+
 
 /* ------------------------------------------------------------------ */
 /* Affiliations                                                        */
