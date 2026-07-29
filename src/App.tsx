@@ -78,6 +78,12 @@ const App = () => (
           <Route path="/sustainability" element={<Sustainability />} />
           <Route path="/sustainability-policy" element={<Sustainability />} />
           <Route path="/our-affiliations" element={<AffiliationsPage />} />
+          <Route path="/affiliations" element={<AffiliationsPage />} />
+          <Route path="/legal-documents" element={<LegalDocuments />} />
+          <Route path="/awards" element={<Awards />} />
+          <Route path="/fleets" element={<Fleets />} />
+          <Route path="/admin/company-pages" element={<AdminCompanyPages />} />
+
           <Route path="/partners" element={<Partners />} />
           <Route path="/bhutan" element={<Bhutan />} />
           <Route path="/bhutan/:category" element={<Bhutan />} />
