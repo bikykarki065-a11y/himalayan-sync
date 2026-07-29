@@ -8,6 +8,7 @@ import WhatsAppButton from "@/components/WhatsAppButton";
 import {
   bhutanTripsBySubCategory,
   BhutanSubCategory,
+  BHUTAN_CATEGORY_HERO,
   Trip,
 } from "@/data/tripCatalog";
 
@@ -19,21 +20,21 @@ const META: Record<Category, { title: string; kicker: string; blurb: string; her
     kicker: "The Last Shangri-La",
     blurb:
       "Journey through Bhutan's dzongs, monasteries and Himalayan valleys — from Paro's Tiger's Nest to the spiritual heartland of Bumthang.",
-    hero: "https://images.unsplash.com/photo-1580181566931-4b036e4f68e8?w=1920&q=80&auto=format&fit=crop",
+    hero: BHUTAN_CATEGORY_HERO.culture,
   },
   trekking: {
     title: "Bhutan Trekking Tours",
     kicker: "Land of the Thunder Dragon",
     blurb:
       "From the short Druk Path to the legendary 29-day Snowman Trek — Bhutan's pristine Himalaya remain the world's most untouched trekking wilderness.",
-    hero: "https://images.unsplash.com/photo-1544015759-62b1cb0fbf1c?w=1920&q=80&auto=format&fit=crop",
+    hero: BHUTAN_CATEGORY_HERO.trekking,
   },
   festival: {
     title: "Bhutan Festival Packages",
     kicker: "Sacred Tshechus",
     blurb:
       "Time your visit to a Bhutanese tshechu — masked cham dances, ancient rituals and monastery courtyards alive with colour.",
-    hero: "https://images.unsplash.com/photo-1519999482648-25049ddd37b1?w=1920&q=80&auto=format&fit=crop",
+    hero: BHUTAN_CATEGORY_HERO.festival,
   },
 };
 
@@ -140,7 +141,10 @@ const Bhutan = () => {
                         {trip.summary}
                       </p>
                       <div className="flex items-center gap-4 text-xs text-muted-foreground font-body mb-4">
-                        <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {trip.days} days</span>
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="h-3.5 w-3.5" />
+                          {`${String(Math.max((trip?.days ?? 1) - 1, 0)).padStart(2, "0")} Nights / ${String(trip?.days ?? 1).padStart(2, "0")} Days`}
+                        </span>
                         {trip.region && (
                           <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {trip.region}</span>
                         )}
