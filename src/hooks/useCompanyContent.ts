@@ -62,6 +62,7 @@ export const useAffiliations = () =>
   useQuery({
     queryKey: ["affiliations"],
     queryFn: () => safeSelect<Affiliation>("affiliations", FALLBACK_AFFILIATIONS),
+    placeholderData: FALLBACK_AFFILIATIONS,
     staleTime: 60_000,
   });
 
@@ -94,6 +95,7 @@ export const useSustainabilityPillars = () =>
       const rows = await safeSelect<any>("sustainability_pillars", FALLBACK_PILLARS);
       return rows.map((r) => ({ ...r, images: asArray(r?.images) })) as SustainabilityPillar[];
     },
+    placeholderData: FALLBACK_PILLARS,
     staleTime: 60_000,
   });
 
@@ -116,6 +118,7 @@ export const useSustainabilityMetrics = () =>
   useQuery({
     queryKey: ["sustainability_metrics"],
     queryFn: () => safeSelect<SustainabilityMetric>("sustainability_metrics", FALLBACK_METRICS),
+    placeholderData: FALLBACK_METRICS,
     staleTime: 60_000,
   });
 
@@ -140,6 +143,7 @@ export const useLegalDocuments = () =>
   useQuery({
     queryKey: ["legal_documents"],
     queryFn: () => safeSelect<LegalDocument>("legal_documents", []),
+    placeholderData: [] as LegalDocument[],
     staleTime: 60_000,
   });
 
@@ -169,6 +173,7 @@ export const useAwards = () =>
   useQuery({
     queryKey: ["awards"],
     queryFn: () => safeSelect<AwardItem>("awards", FALLBACK_AWARDS),
+    placeholderData: FALLBACK_AWARDS,
     staleTime: 60_000,
   });
 
@@ -204,6 +209,7 @@ export const useFleets = () =>
       const rows = await safeSelect<any>("fleets", FALLBACK_FLEETS);
       return rows.map((r) => ({ ...r, images: asArray(r?.images) })) as FleetVehicle[];
     },
+    placeholderData: FALLBACK_FLEETS,
     staleTime: 60_000,
   });
 
