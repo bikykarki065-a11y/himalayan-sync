@@ -79,21 +79,27 @@ const FALLBACK_EVENTS: ImpactEvent[] = [
   },
 ];
 
+/** Never let a slow/unreachable backend keep the page on a spinner. */
+const withTimeout = async <T,>(p: Promise<T>, ms = 5000): Promise<T | null> => {
+  try {
+    return await Promise.race([
+      p,
+      new Promise<null>((res) => setTimeout(() => res(null), ms)),
+    ]);
+  } catch {
+    return null;
+  }
+};
+
 export const usePublishedImpactEvents = () =>
   useQuery({
     queryKey: ["impact_events", "published"],
     queryFn: async () => {
-      try {
-        const { data, error } = await table()
-          .select("*")
-          .eq("status", "published")
-          .order("display_order", { ascending: true });
-        if (error) throw error;
-        const rows = (data ?? []).map(normalise) as ImpactEvent[];
-        return rows.length ? rows : FALLBACK_EVENTS;
-      } catch {
-        return FALLBACK_EVENTS;
-      }
+      const res = await withTimeout(
+        table().select("*").eq("status", "published").order("display_order", { ascending: true }) as Promise<any>,
+      );
+      const rows = (res?.data ?? []).map(normalise) as ImpactEvent[];
+      return rows.length ? rows : FALLBACK_EVENTS;
     },
     placeholderData: FALLBACK_EVENTS,
     staleTime: 60_000,
@@ -104,17 +110,12 @@ export const useImpactEventBySlug = (slug?: string) =>
     queryKey: ["impact_events", "slug", slug],
     enabled: !!slug,
     queryFn: async () => {
-      try {
-        const { data, error } = await table()
-          .select("*")
-          .eq("slug", slug)
-          .maybeSingle();
-        if (error) throw error;
-        if (data) return normalise(data);
-      } catch {
-        /* fall through to sample data */
-      }
+      const res = await withTimeout(
+        table().select("*").eq("slug", slug).maybeSingle() as Promise<any>,
+      );
+      if (res?.data) return normalise(res.data);
       return FALLBACK_EVENTS.find((e) => e.slug === slug) ?? null;
     },
+
   });
 
