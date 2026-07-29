@@ -3,7 +3,7 @@ import { useNavigate, useLocation, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
-  Package, ClipboardList, MapPin, Settings, LogOut, Menu, Mountain, Plus, Receipt, FileText, Phone, Users, HeartHandshake,
+  Package, ClipboardList, MapPin, Settings, LogOut, Menu, Mountain, Plus, Receipt, FileText, Phone, Users, HeartHandshake, Building2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getLocalAdminSession, clearLocalAdminSession } from "@/lib/adminBypass";
@@ -12,6 +12,8 @@ const navItems = [
   { label: "Inventory", path: "/admin/inventory", icon: Package },
   { label: "Blog Manager", path: "/admin/blogs", icon: FileText },
   { label: "Impact & Events", path: "/admin/impact", icon: HeartHandshake },
+  { label: "Company Pages", path: "/admin/company-pages", icon: Building2 },
+
   { label: "Bookings", path: "/admin/bookings", icon: ClipboardList },
   { label: "Payments", path: "/admin/payments", icon: Receipt },
   { label: "Representatives", path: "/admin/representatives", icon: Phone },
