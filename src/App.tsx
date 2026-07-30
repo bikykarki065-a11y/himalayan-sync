@@ -52,6 +52,8 @@ import Awards from "./pages/Awards.tsx";
 import Fleets from "./pages/Fleets.tsx";
 import AdminCompanyPages from "./pages/AdminCompanyPages.tsx";
 import ScrollToTop from "./components/ScrollToTop";
+import ErrorBoundary from "./components/ErrorBoundary";
+import { Navigate } from "react-router-dom";
 
 
 const queryClient = new QueryClient();
@@ -63,6 +65,7 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <ScrollToTop />
+        <ErrorBoundary>
         <Routes>
           <Route path="/" element={<Index />} />
           <Route path="/treks" element={<Treks />} />
@@ -100,6 +103,7 @@ const App = () => (
           <Route path="/trips/:slug" element={<TripPage />} />
           <Route path="/regions/:slug" element={<RegionPage />} />
           <Route path="/company/:slug" element={<CompanyPage />} />
+          <Route path="/admin" element={<Navigate to="/admin/inventory" replace />} />
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/admin/testimonials" element={<AdminTestimonials />} />
           <Route path="/admin/inventory" element={<AdminInventory />} />
@@ -121,6 +125,7 @@ const App = () => (
           )}
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </ErrorBoundary>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
