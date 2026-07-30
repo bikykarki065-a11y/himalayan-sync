@@ -22,11 +22,17 @@ if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
 const safeFetch: typeof fetch = async (input, init) => {
   try {
     return await fetch(input, init);
-  } catch (err) {
+  } catch (err: any) {
+    const url = typeof input === "string" ? input : (input as Request)?.url ?? String(input);
+    const detail = err?.message || String(err);
     // eslint-disable-next-line no-console
-    console.warn("[supabase] network fetch failed — returning empty payload:", err);
+    console.error("[supabase] request failed:", { url, detail, err });
     return new Response(
-      JSON.stringify({ message: "Network unavailable", data: null }),
+      JSON.stringify({
+        message: `Cannot reach the backend (${SUPABASE_URL}). ${detail}. Check that the Supabase project exists and VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY are correct.`,
+        hint: "network_unreachable",
+        data: null,
+      }),
       { status: 503, headers: { "Content-Type": "application/json" } },
     );
   }
