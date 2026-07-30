@@ -38,7 +38,7 @@ export const useTestimonials = (opts: { onlyVerified?: boolean; trekId?: string 
     fetchData();
 
     const channel = supabase
-      .channel("testimonials-changes")
+      .channel(`testimonials-changes-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "testimonials" }, () => fetchData())
       .subscribe();
 
