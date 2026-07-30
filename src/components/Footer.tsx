@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { MapPin, Phone, Mail, LockKeyhole, Clock, MessageCircle, Facebook, Instagram, Youtube, Twitter, Linkedin, Music2, Pin, AtSign } from "lucide-react";
+import { MapPin, Phone, Mail, LockKeyhole, Clock, MessageCircle } from "lucide-react";
 import { useConfigMap } from "@/hooks/useSiteConfig";
 import { useSocialLinks } from "@/hooks/useSocialLinks";
 import { useFooterLinks } from "@/hooks/useSiteContent";
 import SocialIcon from "@/components/SocialIcon";
 import LegalModal from "@/components/LegalModal";
 import RecommendedTrips from "@/components/RecommendedTrips";
+import { mergeSocialLinks } from "@/data/socialDefaults";
 import logoAsset from "@/assets/logo.jpg.asset.json";
 
 const Footer = () => {
@@ -21,16 +22,8 @@ const Footer = () => {
   const email = config["contact_email"] || "himalayansynctreks@gmail.com";
   const address = config["contact_address"] || "Thamel, Kathmandu\nNepal 44600";
 
-  const socialButtons = [
-    { icon: Facebook, label: "Facebook", href: "#", color: "bg-[#1877F2]" },
-    { icon: Instagram, label: "Instagram", href: "#", color: "bg-gradient-to-tr from-[#feda75] via-[#fa7e1e] via-40% to-[#d62976]" },
-    { icon: Youtube, label: "YouTube", href: "#", color: "bg-[#FF0000]" },
-    { icon: Music2, label: "TikTok", href: "#", color: "bg-black border border-white/20" },
-    { icon: Twitter, label: "X", href: "#", color: "bg-black border border-white/20" },
-    { icon: Linkedin, label: "LinkedIn", href: "#", color: "bg-[#0A66C2]" },
-    { icon: Pin, label: "Pinterest", href: "#", color: "bg-[#E60023]" },
-    { icon: AtSign, label: "Threads", href: "#", color: "bg-black border border-white/20" },
-  ];
+  const socialButtons = mergeSocialLinks(socialLinks);
+
 
   return (
     <>
