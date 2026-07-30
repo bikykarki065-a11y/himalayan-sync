@@ -90,7 +90,7 @@ const Footer = () => {
                       title={social.label}
                       className={`h-9 w-9 rounded-full flex items-center justify-center text-white shadow-sm transition-transform duration-200 hover:scale-110 ${social.color}`}
                     >
-                      <social.icon className="h-4 w-4" />
+                      <SocialIcon name={social.icon} className="h-4 w-4" />
                     </a>
                   ))}
                 </div>
