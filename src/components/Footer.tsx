@@ -127,20 +127,21 @@ const Footer = () => {
                 Connecting souls with the Himalayas since 2013. TAAN &amp; NMA licensed operator committed to sustainable, authentic mountain experiences.
               </p>
               <div className="flex flex-wrap gap-2.5">
-                {socialLinks.map((link) => (
+                {socialButtons.map((social) => (
                   <a
-                    key={link.id}
-                    href={link.url}
+                    key={`brand-${social.label}`}
+                    href={social.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={link.platform_name}
-                    title={link.platform_name}
+                    aria-label={`${social.label} — Himalayan Sync Treks`}
+                    title={social.label}
                     className="p-2 rounded-full border border-primary-foreground/20 text-primary-foreground/60 hover:text-accent hover:border-accent transition-colors"
                   >
-                    <SocialIcon name={link.icon_name} className="h-4 w-4" />
+                    <SocialIcon name={social.icon} className="h-4 w-4" />
                   </a>
                 ))}
               </div>
+
             </div>
 
             {/* Quick Links */}
