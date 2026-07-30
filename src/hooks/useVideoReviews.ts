@@ -26,7 +26,7 @@ export function useVideoReviews(publicOnly = true) {
 
   useEffect(() => {
     fetchIt();
-    const ch = supabase.channel("video-reviews-rt")
+    const ch = supabase.channel(`video-reviews-rt-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "video_reviews" }, () => fetchIt())
       .subscribe();
     return () => { supabase.removeChannel(ch); };

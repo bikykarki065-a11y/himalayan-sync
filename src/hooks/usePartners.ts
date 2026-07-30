@@ -26,7 +26,7 @@ export function usePartners(publicOnly = true) {
 
   useEffect(() => {
     fetchIt();
-    const ch = supabase.channel("partners-rt")
+    const ch = supabase.channel(`partners-rt-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "partners" }, () => fetchIt())
       .subscribe();
     return () => { supabase.removeChannel(ch); };
