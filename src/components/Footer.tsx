@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { MapPin, Phone, Mail, LockKeyhole, Clock, MessageCircle, Facebook, Instagram, Youtube, Twitter, Linkedin, Music2, Pin, AtSign } from "lucide-react";
+import { MapPin, Phone, Mail, LockKeyhole, Clock, MessageCircle } from "lucide-react";
 import { useConfigMap } from "@/hooks/useSiteConfig";
 import { useSocialLinks } from "@/hooks/useSocialLinks";
 import { useFooterLinks } from "@/hooks/useSiteContent";
 import SocialIcon from "@/components/SocialIcon";
 import LegalModal from "@/components/LegalModal";
 import RecommendedTrips from "@/components/RecommendedTrips";
+import { mergeSocialLinks } from "@/data/socialDefaults";
 import logoAsset from "@/assets/logo.jpg.asset.json";
 
 const Footer = () => {
@@ -21,16 +22,8 @@ const Footer = () => {
   const email = config["contact_email"] || "himalayansynctreks@gmail.com";
   const address = config["contact_address"] || "Thamel, Kathmandu\nNepal 44600";
 
-  const socialButtons = [
-    { icon: Facebook, label: "Facebook", href: "#", color: "bg-[#1877F2]" },
-    { icon: Instagram, label: "Instagram", href: "#", color: "bg-gradient-to-tr from-[#feda75] via-[#fa7e1e] via-40% to-[#d62976]" },
-    { icon: Youtube, label: "YouTube", href: "#", color: "bg-[#FF0000]" },
-    { icon: Music2, label: "TikTok", href: "#", color: "bg-black border border-white/20" },
-    { icon: Twitter, label: "X", href: "#", color: "bg-black border border-white/20" },
-    { icon: Linkedin, label: "LinkedIn", href: "#", color: "bg-[#0A66C2]" },
-    { icon: Pin, label: "Pinterest", href: "#", color: "bg-[#E60023]" },
-    { icon: AtSign, label: "Threads", href: "#", color: "bg-black border border-white/20" },
-  ];
+  const socialButtons = mergeSocialLinks(socialLinks);
+
 
   return (
     <>
@@ -97,7 +90,7 @@ const Footer = () => {
                       title={social.label}
                       className={`h-9 w-9 rounded-full flex items-center justify-center text-white shadow-sm transition-transform duration-200 hover:scale-110 ${social.color}`}
                     >
-                      <social.icon className="h-4 w-4" />
+                      <SocialIcon name={social.icon} className="h-4 w-4" />
                     </a>
                   ))}
                 </div>
@@ -134,20 +127,21 @@ const Footer = () => {
                 Connecting souls with the Himalayas since 2013. TAAN &amp; NMA licensed operator committed to sustainable, authentic mountain experiences.
               </p>
               <div className="flex flex-wrap gap-2.5">
-                {socialLinks.map((link) => (
+                {socialButtons.map((social) => (
                   <a
-                    key={link.id}
-                    href={link.url}
+                    key={`brand-${social.label}`}
+                    href={social.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={link.platform_name}
-                    title={link.platform_name}
+                    aria-label={`${social.label} — Himalayan Sync Treks`}
+                    title={social.label}
                     className="p-2 rounded-full border border-primary-foreground/20 text-primary-foreground/60 hover:text-accent hover:border-accent transition-colors"
                   >
-                    <SocialIcon name={link.icon_name} className="h-4 w-4" />
+                    <SocialIcon name={social.icon} className="h-4 w-4" />
                   </a>
                 ))}
               </div>
+
             </div>
 
             {/* Quick Links */}
