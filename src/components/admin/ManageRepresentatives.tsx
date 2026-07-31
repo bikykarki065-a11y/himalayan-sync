@@ -242,6 +242,12 @@ const ManageRepresentatives = () => {
                   </div>
                 </label>
               </div>
+              <Input
+                className="mt-2"
+                placeholder="…or paste image URL (https://…)"
+                value={form.photo_url}
+                onChange={(e) => setForm({ ...form, photo_url: e.target.value })}
+              />
             </div>
           </div>
           <DialogFooter>
