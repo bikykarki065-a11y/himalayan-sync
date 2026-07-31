@@ -84,11 +84,11 @@ const ManageRepresentatives = () => {
         });
         const isBucketMissing = /bucket.*not.*found/i.test(error.message);
         toast.error(
-          isBucketMissing ? "Storage bucket missing" : "Upload failed",
+          isBucketMissing ? "Storage bucket missing" : `Upload failed: ${error.message}`,
           {
             description: isBucketMissing
-              ? `The "${STORAGE_BUCKET}" bucket was not found. Open Supabase → Storage and create a public bucket named "${STORAGE_BUCKET}", then try again. Your form data has been preserved.`
-              : `${error.message}. Please verify your Supabase Storage configuration. Your form data has been preserved.`,
+              ? `The "${STORAGE_BUCKET}" bucket was not found. Create a public bucket named "${STORAGE_BUCKET}", or just paste a direct image URL in the field below.`
+              : `${error.message} — you can paste a direct image URL instead. Your form data has been preserved.`,
             duration: 8000,
           }
         );
