@@ -26,6 +26,25 @@ const slugify = (s: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 
+const PARTNER_WHATSAPP =
+  "https://wa.me/9779800000000?text=Namaste!%20I%20am%20interested%20in%20partnering%20with%20Himalayan%20Sync.";
+
+/** Renders an external anchor for absolute URLs, otherwise a router Link. */
+const SmartLink = ({
+  to,
+  children,
+  ...rest
+}: { to: string; children: React.ReactNode } & React.AnchorHTMLAttributes<HTMLAnchorElement>) =>
+  /^https?:\/\//.test(to) ? (
+    <a href={to} target="_blank" rel="noopener noreferrer" {...rest}>
+      {children}
+    </a>
+  ) : (
+    <Link to={to} {...rest}>
+      {children}
+    </Link>
+  );
+
 const trek = (label: string): LinkItem => ({ label, href: `/treks/${slugify(label)}` });
 const company = (label: string, slug?: string): LinkItem => ({ label, href: `/company/${slug ?? slugify(label)}` });
 
@@ -306,14 +325,14 @@ const navLinks: NavItem[] = [
           { label: "Sign Up for Newsletter", href: "/#newsletter" },
           { label: "Request A Brochure", href: "#brochure" },
           { label: "Customer Reviews", href: "/#testimonials" },
-          company("Video Reviews"),
+          { label: "Video Reviews", href: "/company/video-reviews" },
           { label: "Our Affiliations", href: "/affiliations" },
           { label: "Our Impact & CSR", href: "/our-impact" },
           { label: "Legal Documents & Certificates", href: "/legal-documents" },
           company("Terms and Conditions", "terms-and-conditions"),
           { label: "Awards & Achievements", href: "/awards" },
           { label: "Our Fleets", href: "/fleets" },
-          company("Partner with Himalayan Sync"),
+          { label: "Partner with Himalayan Sync", href: PARTNER_WHATSAPP },
           { label: "Sustainability & Responsible Tourism", href: "/sustainability" },
 
           { label: "Contact Us", href: "/contact" },
@@ -419,12 +438,12 @@ const Navbar = () => {
                             <ul className="space-y-0.5 max-h-[70vh] overflow-y-auto pr-1">
                               {(link.columns[0].items ?? []).map((child) => (
                                 <li key={child.href}>
-                                  <Link
+                                  <SmartLink
                                     to={child.href}
                                     className="block px-2 py-1.5 text-sm text-gray-700 hover:text-accent hover:bg-gray-50 rounded-md transition-colors"
                                   >
                                     {child.label}
-                                  </Link>
+                                  </SmartLink>
                                 </li>
                               ))}
                             </ul>
@@ -532,13 +551,13 @@ const Navbar = () => {
                           <ul className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-1">
                             {currentCat.items.map((child) => (
                               <li key={child.href} className="min-w-0">
-                                <Link
+                                <SmartLink
                                   to={child.href}
                                   className="block px-2 py-1.5 text-sm text-gray-700 hover:text-accent hover:bg-gray-50 rounded-md transition-colors truncate"
                                   title={child.label}
                                 >
                                   {child.label}
-                                </Link>
+                                </SmartLink>
                               </li>
                             ))}
                           </ul>
@@ -581,12 +600,12 @@ const Navbar = () => {
                                 <ul className="space-y-0.5">
                                   {g.items.map((child) => (
                                     <li key={child.href}>
-                                      <Link
+                                      <SmartLink
                                         to={child.href}
                                         className="block px-2 py-1.5 text-sm text-gray-700 hover:text-accent hover:bg-gray-50 rounded-md transition-colors"
                                       >
                                         {child.label}
-                                      </Link>
+                                      </SmartLink>
                                     </li>
                                   ))}
                                 </ul>
@@ -596,12 +615,12 @@ const Navbar = () => {
                               <ul className="space-y-0.5">
                                 {col.items.map((child) => (
                                   <li key={child.href}>
-                                    <Link
+                                    <SmartLink
                                       to={child.href}
                                       className="block px-2 py-1.5 text-sm text-gray-700 hover:text-accent hover:bg-gray-50 rounded-md transition-colors"
                                     >
                                       {child.label}
-                                    </Link>
+                                    </SmartLink>
                                   </li>
                                 ))}
                               </ul>
@@ -696,13 +715,13 @@ const Navbar = () => {
                                             >
                                               {section.items.map((c) => (
                                                 <li key={c.href}>
-                                                  <Link
+                                                  <SmartLink
                                                     to={c.href}
                                                     onClick={() => { setMobileOpen(false); setMobileSubExpanded(null); }}
                                                     className="block py-1 text-sm text-primary-foreground/70 hover:text-accent"
                                                   >
                                                     {c.label}
-                                                  </Link>
+                                                  </SmartLink>
                                                 </li>
                                               ))}
                                             </motion.ul>
