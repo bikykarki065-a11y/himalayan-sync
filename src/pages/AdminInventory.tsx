@@ -360,7 +360,8 @@ const AdminInventory = () => {
 
   const saveEdit = async () => {
     if (!editTarget) return;
-    const { error } = await supabase.from("adventures").upsert({
+    const heroList = (extras.heroImages || []).filter((u) => !!u && u.trim().length > 0);
+    const basePayload: Record<string, unknown> = {
       id: editTarget.id,
       title: editForm.title,
       slug: editTarget.slug,
@@ -373,12 +374,22 @@ const AdminInventory = () => {
       max_altitude: editForm.max_altitude,
       best_season: editForm.best_season,
       description: editForm.description,
-      main_image: editForm.main_image || null,
+      main_image: editForm.main_image || heroList[0] || null,
       stripe_price_id: editForm.stripe_price_id,
       paypal_link: editForm.paypal_link,
       manual_payment_info: editForm.manual_payment_info,
-    } as any);
+    };
+    // Publish the 5-photo hero grid to the adventures.gallery_images column so the
+    // public trek page and lightbox pick it up. Retry without the column if the
+    // schema doesn't have it yet.
+    let { error } = await supabase
+      .from("adventures")
+      .upsert({ ...basePayload, gallery_images: heroList } as any);
+    if (error && /gallery_images/i.test(error.message || "")) {
+      ({ error } = await supabase.from("adventures").upsert(basePayload as any));
+    }
     if (error) { toast.error("Failed to save: " + error.message); return; }
+
 
     const toDelete = gallery.filter((g) => g._deleted && g.id).map((g) => g.id!);
     const toInsert = gallery.filter((g) => g._new && !g._deleted).map((g) => ({
