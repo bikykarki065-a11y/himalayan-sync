@@ -50,6 +50,8 @@ import AdminImpact from "./pages/AdminImpact.tsx";
 import LegalDocuments from "./pages/LegalDocuments.tsx";
 import Awards from "./pages/Awards.tsx";
 import Fleets from "./pages/Fleets.tsx";
+import AdminVideoReviews from "./pages/AdminVideoReviews";
+import VideoReviewsPage from "./pages/VideoReviewsPage";
 import AdminCompanyPages from "./pages/AdminCompanyPages.tsx";
 import ScrollToTop from "./components/ScrollToTop";
 import ErrorBoundary from "./components/ErrorBoundary";
@@ -102,6 +104,8 @@ const App = () => (
           <Route path="/checkout/:slug" element={<Checkout />} />
           <Route path="/trips/:slug" element={<TripPage />} />
           <Route path="/regions/:slug" element={<RegionPage />} />
+          <Route path="/company/video-reviews" element={<VideoReviewsPage />} />
+          <Route path="/video-reviews" element={<VideoReviewsPage />} />
           <Route path="/company/:slug" element={<CompanyPage />} />
           <Route path="/admin" element={<Navigate to="/admin/inventory" replace />} />
           <Route path="/admin/login" element={<AdminLogin />} />
@@ -119,6 +123,7 @@ const App = () => (
           <Route path="/admin/social" element={<AdminSocial />} />
           <Route path="/admin/representatives" element={<AdminRepresentatives />} />
           <Route path="/admin/alpine-guides" element={<AdminAlpineGuides />} />
+          <Route path="/admin/video-reviews" element={<AdminVideoReviews />} />
           <Route path="/admin/impact" element={<AdminImpact />} />
           {import.meta.env.DEV && (
             <Route path="/dev/payment-test" element={<DevPaymentTest />} />

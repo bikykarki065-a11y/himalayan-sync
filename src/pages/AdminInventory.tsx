@@ -360,7 +360,8 @@ const AdminInventory = () => {
 
   const saveEdit = async () => {
     if (!editTarget) return;
-    const { error } = await supabase.from("adventures").upsert({
+    const heroList = (extras.heroImages || []).filter((u) => !!u && u.trim().length > 0);
+    const basePayload: Record<string, unknown> = {
       id: editTarget.id,
       title: editForm.title,
       slug: editTarget.slug,
@@ -373,12 +374,22 @@ const AdminInventory = () => {
       max_altitude: editForm.max_altitude,
       best_season: editForm.best_season,
       description: editForm.description,
-      main_image: editForm.main_image || null,
+      main_image: editForm.main_image || heroList[0] || null,
       stripe_price_id: editForm.stripe_price_id,
       paypal_link: editForm.paypal_link,
       manual_payment_info: editForm.manual_payment_info,
-    } as any);
+    };
+    // Publish the 5-photo hero grid to the adventures.gallery_images column so the
+    // public trek page and lightbox pick it up. Retry without the column if the
+    // schema doesn't have it yet.
+    let { error } = await supabase
+      .from("adventures")
+      .upsert({ ...basePayload, gallery_images: heroList } as any);
+    if (error && /gallery_images/i.test(error.message || "")) {
+      ({ error } = await supabase.from("adventures").upsert(basePayload as any));
+    }
     if (error) { toast.error("Failed to save: " + error.message); return; }
+
 
     const toDelete = gallery.filter((g) => g._deleted && g.id).map((g) => g.id!);
     const toInsert = gallery.filter((g) => g._new && !g._deleted).map((g) => ({
@@ -783,10 +794,30 @@ const AdminInventory = () => {
 
             {/* Hero Photo Grid — 5 distinct slots */}
             <div className="pt-4 mt-2 border-t border-white/10 space-y-3">
-              <h3 className="text-sm font-semibold text-white">Hero Photo Grid (5 slots)</h3>
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <h3 className="text-sm font-semibold text-white">5-Photo Gallery Manager</h3>
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setExtras({ ...extras, heroImages: ["", "", "", "", ""] })}
+                    className="text-red-400 hover:text-red-300 hover:bg-red-500/10 h-8 text-xs"
+                  >
+                    <Trash2 className="h-3.5 w-3.5 mr-1" /> Clear all
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={saveEdit}
+                    className="bg-accent text-accent-foreground hover:bg-accent/90 h-8 text-xs"
+                  >
+                    Save all 5 photos
+                  </Button>
+                </div>
+              </div>
               <p className="text-[11px] text-gray-500">
-                Powers the asymmetric trek-detail hero. Slot 1 is the large feature image on the left;
-                slots 2–5 fill the right-hand 2×2 grid (slot 3 carries the "See all photos" badge).
+                Powers the asymmetric trek-detail hero and lightbox. Slot 1 is the large feature image on the left;
+                slots 2–5 fill the right-hand 2×2 grid (slot 5 carries the "See all photos" badge).
+                Upload from your device or paste an image URL.
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                 {[0, 1, 2, 3, 4].map((i) => {
@@ -800,14 +831,37 @@ const AdminInventory = () => {
                   };
                   return (
                     <div key={i} className="space-y-2 bg-[#0a0a0f]/60 border border-white/10 rounded-lg p-3">
-                      <label className="text-[11px] text-gray-400 uppercase tracking-wider font-semibold">
-                        {labelMap[i]}
-                      </label>
-                      <FileDropzone
-                        value={url || null}
-                        onChange={(u) => update(u || "")}
-                        label="Drag & drop or click"
-                      />
+                      <div className="flex items-center justify-between">
+                        <label className="text-[11px] text-gray-400 uppercase tracking-wider font-semibold">
+                          {labelMap[i]}
+                        </label>
+                        {url && (
+                          <button
+                            type="button"
+                            onClick={() => update("")}
+                            title="Remove photo"
+                            className="inline-flex items-center gap-1 h-6 px-2 rounded-md bg-red-500/15 hover:bg-red-500/25 text-red-400 text-[10px] font-semibold"
+                          >
+                            <Trash2 className="h-3 w-3" /> Remove
+                          </button>
+                        )}
+                      </div>
+                      {url ? (
+                        <div className="relative rounded-md overflow-hidden border border-white/10">
+                          <img
+                            src={url}
+                            alt={labelMap[i]}
+                            className="w-full h-28 object-cover"
+                            onError={(e) => { (e.currentTarget as HTMLImageElement).style.opacity = "0.25"; }}
+                          />
+                        </div>
+                      ) : (
+                        <FileDropzone
+                          value={null}
+                          onChange={(u) => update(u || "")}
+                          label="Drag & drop or click"
+                        />
+                      )}
                       <Input
                         value={url}
                         onChange={(e) => update(e.target.value)}

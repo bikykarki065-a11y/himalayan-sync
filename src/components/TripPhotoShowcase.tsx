@@ -102,18 +102,31 @@ const TripPhotoShowcase = ({ slug, title, heroImage }: Props) => {
       SLUG_DEFAULT_GALLERIES[normalize(slug)] ||
       SLUG_DEFAULT_GALLERIES[normalize(title).replace(/-\d+-days?$/, "")];
 
+    // Photos saved from Admin > Trek Cards > Edit > 5-Photo Gallery Manager.
+    let adminHero: string[] = [];
+    try {
+      const raw = localStorage.getItem(`tripExtras:${slug}`);
+      const parsed = raw ? JSON.parse(raw) : null;
+      adminHero = Array.isArray(parsed?.heroImages)
+        ? parsed.heroImages.filter((u: unknown) => typeof u === "string" && u.length > 0)
+        : [];
+    } catch { /* ignore malformed local data */ }
+
     const base =
-      dbImages.length >= 2
-        ? dbImages
-        : slugDefault
-          ? slugDefault
-          : [...(heroImage ? [heroImage] : []), ...dbImages, ...STOCK_FALLBACK];
+      adminHero.length >= 2
+        ? adminHero
+        : dbImages.length >= 2
+          ? dbImages
+          : slugDefault
+            ? slugDefault
+            : [...(heroImage ? [heroImage] : []), ...adminHero, ...dbImages, ...STOCK_FALLBACK];
 
     const pool = Array.from(new Set(base.filter(Boolean)));
     // Ensure at least 5 slots for the grid
     while (pool.length < 5) pool.push(STOCK_FALLBACK[pool.length % STOCK_FALLBACK.length]);
     return pool;
   }, [dbImages, slug, title, heroImage]);
+
 
   const gridImages = images.slice(0, 5);
 
