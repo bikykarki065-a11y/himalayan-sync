@@ -27,7 +27,7 @@ const slugify = (s: string) =>
     .replace(/^-+|-+$/g, "");
 
 const PARTNER_WHATSAPP =
-  "https://wa.me/9779800000000?text=Namaste!%20I%20am%20interested%20in%20partnering%20with%20Himalayan%20Sync.";
+  "https://wa.me/9779808775138?text=Namaste!%20I%20am%20interested%20in%20partnering%20with%20Himalayan%20Sync.";
 
 /** Renders an external anchor for absolute URLs, otherwise a router Link. */
 const SmartLink = ({
