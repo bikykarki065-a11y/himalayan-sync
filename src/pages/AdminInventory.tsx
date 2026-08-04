@@ -843,7 +843,7 @@ const AdminInventory = () => {
             {/* Hero Photo Grid — 5 distinct slots */}
             <div className="pt-4 mt-2 border-t border-white/10 space-y-3">
               <div className="flex items-center justify-between gap-3 flex-wrap">
-                <h3 className="text-sm font-semibold text-white">5-Photo Gallery Manager</h3>
+                <h3 className="text-sm font-semibold text-white">Gallery Images (Detail Page Grid)</h3>
                 <div className="flex gap-2">
                   <Button
                     size="sm"
