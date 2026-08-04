@@ -77,12 +77,19 @@ const TripPhotoShowcase = ({ slug, title, heroImage }: Props) => {
             });
         }
 
-        if (!images.length && Array.isArray(adv?.gallery_images)) {
-          images = (adv.gallery_images as any[]).filter(
+        const colGallery = Array.isArray(adv?.gallery_urls)
+          ? adv.gallery_urls
+          : Array.isArray(adv?.gallery_images)
+            ? adv.gallery_images
+            : [];
+        if (!images.length && colGallery.length) {
+          images = (colGallery as any[]).filter(
             (u) => typeof u === "string" && u.length > 0,
           );
         }
-        if (!images.length && adv?.main_image) images = [adv.main_image];
+        if (!images.length && (adv?.thumbnail_url || adv?.main_image)) {
+          images = [adv.thumbnail_url || adv.main_image];
+        }
 
         if (!cancelled) {
           setDbImages(images);
