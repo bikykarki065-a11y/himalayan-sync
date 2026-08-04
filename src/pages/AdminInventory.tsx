@@ -79,7 +79,7 @@ const AdminInventory = () => {
 
   // Quick edit modal
   const [editTarget, setEditTarget] = useState<Adventure | null>(null);
-  const [editForm, setEditForm] = useState({ title: "", category: "", price_usd: "", region: "", region_tag: "", duration_days: "", difficulty: "", max_altitude: "", best_season: "", description: "", stripe_price_id: "", paypal_link: "", manual_payment_info: "", main_image: "" });
+  const [editForm, setEditForm] = useState({ title: "", category: "", price_usd: "", region: "", region_tag: "", duration_days: "", difficulty: "", max_altitude: "", best_season: "", description: "", stripe_price_id: "", paypal_link: "", manual_payment_info: "", main_image: "", thumbnail_url: "" });
 
   // Gallery items for edit modal: images + video links
   type GalleryItem = { id?: string; image_url: string; video_url: string | null; media_type: string; caption: string | null; sort_order: number; is_featured: boolean; _new?: boolean; _deleted?: boolean; _reordered?: boolean };
