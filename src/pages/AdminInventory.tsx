@@ -79,7 +79,7 @@ const AdminInventory = () => {
 
   // Quick edit modal
   const [editTarget, setEditTarget] = useState<Adventure | null>(null);
-  const [editForm, setEditForm] = useState({ title: "", category: "", price_usd: "", region: "", region_tag: "", duration_days: "", difficulty: "", max_altitude: "", best_season: "", description: "", stripe_price_id: "", paypal_link: "", manual_payment_info: "", main_image: "" });
+  const [editForm, setEditForm] = useState({ title: "", category: "", price_usd: "", region: "", region_tag: "", duration_days: "", difficulty: "", max_altitude: "", best_season: "", description: "", stripe_price_id: "", paypal_link: "", manual_payment_info: "", main_image: "", thumbnail_url: "" });
 
   // Gallery items for edit modal: images + video links
   type GalleryItem = { id?: string; image_url: string; video_url: string | null; media_type: string; caption: string | null; sort_order: number; is_featured: boolean; _new?: boolean; _deleted?: boolean; _reordered?: boolean };
@@ -288,6 +288,7 @@ const AdminInventory = () => {
       paypal_link: (adv as any).paypal_link || "",
       manual_payment_info: (adv as any).manual_payment_info || "",
       main_image: adv.main_image || "",
+      thumbnail_url: (adv as any).thumbnail_url || adv.main_image || "",
     });
     setNewMediaUrl("");
     setNewMediaType("image");
@@ -307,7 +308,15 @@ const AdminInventory = () => {
     })));
 
     const ex = loadTripExtras(adv.id || adv.slug);
-    setExtras(ex);
+    // Seed the gallery slots from the DB columns when nothing is stored locally
+    const dbGallery: string[] = (Array.isArray((adv as any)?.gallery_urls)
+      ? (adv as any).gallery_urls
+      : Array.isArray((adv as any)?.gallery_images)
+        ? (adv as any).gallery_images
+        : []
+    ).filter((u: unknown) => typeof u === "string" && u);
+    const localHero = (ex.heroImages || []).filter((u) => !!u);
+    setExtras(localHero.length ? ex : { ...ex, heroImages: [...dbGallery, "", "", "", "", ""].slice(0, 5) });
     const tiersRaw = localStorage.getItem(`tripPriceTiers:${adv.id || adv.slug}`);
     if (tiersRaw) {
       try { setPriceTiers(JSON.parse(tiersRaw)); } catch { setPriceTiers({ standard: String(adv.price_usd ?? ""), medium: "", luxury: "" }); }
@@ -374,21 +383,35 @@ const AdminInventory = () => {
       max_altitude: editForm.max_altitude,
       best_season: editForm.best_season,
       description: editForm.description,
-      main_image: editForm.main_image || heroList[0] || null,
+      main_image: editForm.thumbnail_url || editForm.main_image || heroList[0] || null,
       stripe_price_id: editForm.stripe_price_id,
       paypal_link: editForm.paypal_link,
       manual_payment_info: editForm.manual_payment_info,
     };
-    // Publish the 5-photo hero grid to the adventures.gallery_images column so the
-    // public trek page and lightbox pick it up. Retry without the column if the
-    // schema doesn't have it yet.
-    let { error } = await supabase
-      .from("adventures")
-      .upsert({ ...basePayload, gallery_images: heroList } as any);
-    if (error && /gallery_images/i.test(error.message || "")) {
-      ({ error } = await supabase.from("adventures").upsert(basePayload as any));
+    // Save the card cover (thumbnail_url) and the detail-page mosaic (gallery_urls)
+    // as separate columns. Progressively drop optional columns if the schema
+    // doesn't have them yet.
+    const optional: Record<string, unknown> = {
+      thumbnail_url: editForm.thumbnail_url || null,
+      gallery_urls: heroList,
+      gallery_images: heroList,
+    };
+    let error: { message?: string } | null = null;
+    let attempt = { ...basePayload, ...optional };
+    for (let i = 0; i < 4; i++) {
+      const res = await supabase.from("adventures").upsert(attempt as any);
+      error = res.error;
+      if (!error) break;
+      const missing = Object.keys(optional).find(
+        (k) => k in attempt && new RegExp(k, "i").test(error?.message || "")
+      );
+      if (!missing) break;
+      const next = { ...attempt };
+      delete (next as any)[missing];
+      attempt = next;
     }
     if (error) { toast.error("Failed to save: " + error.message); return; }
+
 
 
     const toDelete = gallery.filter((g) => g._deleted && g.id).map((g) => g.id!);
@@ -776,26 +799,59 @@ const AdminInventory = () => {
               />
             </div>
 
-            {/* Profile Picture / Main Image (PP) — Drag & Drop */}
+            {/* Card Preview Image (Cover Photo) */}
             <div className="pt-4 mt-2 border-t border-white/10 space-y-3">
-              <h3 className="text-sm font-semibold text-white">Profile Picture (Hero / Thumbnail)</h3>
-              <FileDropzone
-                value={editForm.main_image || null}
-                onChange={(url) => setEditForm({ ...editForm, main_image: url || "" })}
-                label="Drop hero image here or click to upload"
-              />
-              <Input
-                value={editForm.main_image}
-                onChange={(e) => setEditForm({ ...editForm, main_image: e.target.value })}
-                placeholder="…or paste an image URL"
-                className="bg-[#0a0a0f] border-white/10 text-white"
-              />
+              <h3 className="text-sm font-semibold text-white">Card Preview Image (Cover Photo)</h3>
+              <div className="grid grid-cols-1 md:grid-cols-[1fr_220px] gap-4 items-start">
+                <div className="space-y-2">
+                  <FileDropzone
+                    value={editForm.thumbnail_url || null}
+                    onChange={(url) => setEditForm({ ...editForm, thumbnail_url: url || "" })}
+                    label="Drop cover photo here or click to upload"
+                  />
+                  <Input
+                    value={editForm.thumbnail_url}
+                    onChange={(e) => setEditForm({ ...editForm, thumbnail_url: e.target.value })}
+                    placeholder="…or paste an image URL"
+                    className="bg-[#0a0a0f] border-white/10 text-white"
+                  />
+                  <p className="text-[11px] text-gray-500">
+                    This image will be shown on mountain cards and search listings.
+                  </p>
+                </div>
+
+                {/* Live card preview */}
+                <div className="rounded-xl overflow-hidden border border-white/10 bg-[#0a0a0f]">
+                  <div className="relative h-28 bg-white/5">
+                    {editForm.thumbnail_url ? (
+                      <img
+                        src={editForm.thumbnail_url}
+                        alt="Card preview"
+                        className="w-full h-full object-cover"
+                        onError={(e) => { (e.currentTarget as HTMLImageElement).style.opacity = "0.25"; }}
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-[11px] text-gray-600">
+                        No cover photo
+                      </div>
+                    )}
+                  </div>
+                  <div className="p-3 space-y-1">
+                    <p className="text-xs font-semibold text-white line-clamp-1">{editForm.title || "Trek title"}</p>
+                    <p className="text-[10px] text-gray-500 line-clamp-1">
+                      {editForm.region || "Region"} · {editForm.duration_days || "–"} days
+                    </p>
+                    <p className="text-[11px] text-accent font-semibold">${editForm.price_usd || "0"}</p>
+                  </div>
+                </div>
+              </div>
             </div>
+
 
             {/* Hero Photo Grid — 5 distinct slots */}
             <div className="pt-4 mt-2 border-t border-white/10 space-y-3">
               <div className="flex items-center justify-between gap-3 flex-wrap">
-                <h3 className="text-sm font-semibold text-white">5-Photo Gallery Manager</h3>
+                <h3 className="text-sm font-semibold text-white">Gallery Images (Detail Page Grid)</h3>
                 <div className="flex gap-2">
                   <Button
                     size="sm"
@@ -815,9 +871,9 @@ const AdminInventory = () => {
                 </div>
               </div>
               <p className="text-[11px] text-gray-500">
-                Powers the asymmetric trek-detail hero and lightbox. Slot 1 is the large feature image on the left;
-                slots 2–5 fill the right-hand 2×2 grid (slot 5 carries the "See all photos" badge).
-                Upload from your device or paste an image URL.
+                Saved to <code>gallery_urls</code> — used only inside the 5-photo mosaic and lightbox on the trek
+                details page (not on cards). Slot 1 is the large feature image on the left; slots 2–5 fill the
+                right-hand 2×2 grid (slot 5 carries the "See all photos" badge). Upload from your device or paste an image URL.
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                 {[0, 1, 2, 3, 4].map((i) => {
