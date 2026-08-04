@@ -288,6 +288,7 @@ const AdminInventory = () => {
       paypal_link: (adv as any).paypal_link || "",
       manual_payment_info: (adv as any).manual_payment_info || "",
       main_image: adv.main_image || "",
+      thumbnail_url: (adv as any).thumbnail_url || adv.main_image || "",
     });
     setNewMediaUrl("");
     setNewMediaType("image");
