@@ -32,13 +32,13 @@ export default function HeroPhotoGrid({ images, onOpen, onSeeAll, alt }: Props) 
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6 }}
-      className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-3 h-[420px] md:h-[520px] lg:h-[560px] rounded-2xl overflow-hidden"
+      className="md:grid md:grid-cols-2 md:gap-3 md:h-[520px] lg:h-[560px] md:rounded-2xl md:overflow-hidden"
     >
       {/* Main feature */}
       <button
         type="button"
         onClick={() => onOpen(0)}
-        className="group relative h-full overflow-hidden bg-muted"
+        className="group relative block w-full h-[260px] sm:h-[340px] md:h-full overflow-hidden bg-muted rounded-2xl md:rounded-none"
         aria-label={`${alt} — open photo 1`}
       >
         {main ? (
@@ -55,8 +55,42 @@ export default function HeroPhotoGrid({ images, onOpen, onSeeAll, alt }: Props) 
         )}
       </button>
 
-      {/* 2x2 grid */}
-      <div className="grid grid-cols-2 grid-rows-2 gap-2 md:gap-3 h-full">
+      {/* Mobile: swipeable horizontal gallery for photos 2–5 */}
+      <div className="md:hidden mt-2 -mx-4 px-4 flex gap-2 overflow-x-auto snap-x snap-mandatory scrollbar-none">
+        {grid.map((src, i) => (
+          <button
+            key={i}
+            type="button"
+            onClick={() => onOpen(i + 1)}
+            className="relative shrink-0 snap-start w-[62%] h-[150px] overflow-hidden rounded-xl bg-muted"
+            aria-label={`${alt} — open photo ${i + 2}`}
+          >
+            {src ? (
+              <img
+                src={src}
+                alt={`${alt} ${i + 2}`}
+                className="w-full h-full object-cover"
+                loading="lazy"
+                onError={(e) => { (e.currentTarget as HTMLImageElement).src = FALLBACK[(i + 1) % FALLBACK.length]; }}
+              />
+            ) : (
+              <div className="w-full h-full bg-gradient-to-br from-muted to-muted/60" />
+            )}
+            {i === 3 && (
+              <span
+                onClick={(e) => { e.stopPropagation(); onSeeAll(); }}
+                className="absolute bottom-2 right-2 inline-flex items-center gap-1.5 bg-background/85 text-foreground text-xs font-body font-semibold px-3 py-1.5 rounded-full backdrop-blur-md shadow-md"
+              >
+                <Camera className="h-3.5 w-3.5" />
+                See all
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+
+      {/* Desktop: 2x2 grid */}
+      <div className="hidden md:grid grid-cols-2 grid-rows-2 gap-3 h-full">
         {grid.map((src, i) => (
           <button
             key={i}

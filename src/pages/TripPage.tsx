@@ -209,41 +209,35 @@ const TripPage = () => {
     <div className="min-h-screen bg-slate-950 text-white">
       <Navbar />
 
-      {/* Hero */}
-      <section className={`relative bg-gradient-to-br ${heroByCategory[trip.category]} min-h-[55vh] md:min-h-[70vh] lg:min-h-[80vh] pt-32 pb-16 overflow-hidden flex items-end`}>
-        <div className="absolute inset-0">
-          {isVideoUrl(heroSrc) ? (
-            <video src={heroSrc} autoPlay muted loop playsInline className="w-full h-full object-cover" />
-          ) : (
-            <img src={heroSrc} alt={trip.title} className="w-full h-full object-cover" loading="eager" />
-          )}
-        </div>
-        <div className="absolute inset-0 bg-gradient-to-br from-slate-950/80 via-slate-950/55 to-slate-950/90" />
-        <div className="container mx-auto px-6 lg:px-8 relative">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-            <p className="text-xs uppercase tracking-[0.25em] text-white/60 mb-3">
-              Home <span className="mx-2 opacity-50">›</span> Nepal <span className="mx-2 opacity-50">›</span> Trekking
-            </p>
-            <h1 className="font-display text-4xl md:text-6xl font-bold tracking-tight mb-4">
-              {trip.title}{trip.days ? ` – ${trip.days} Days` : ""}
-            </h1>
-            <p className="text-lg text-white/70 max-w-2xl">{trip.summary}</p>
-            <div className="flex flex-wrap items-center gap-3 mt-6">
-              {trip.difficulty && (
-                <Badge variant="outline" className={difficultyColor[trip.difficulty]}>{trip.difficulty}</Badge>
-              )}
-              <Badge className="bg-white/10 text-white border-white/20">{trip.days} Days</Badge>
-              {trip.maxAltitude && (
-                <Badge className="bg-white/10 text-white border-white/20">Max {trip.maxAltitude}</Badge>
-              )}
-              <Badge className="bg-white/10 text-white border-white/20">{trip.region}</Badge>
-            </div>
-          </motion.div>
-        </div>
+      {/* Airbnb-style 5-photo grid at the very top */}
+      <div className="pt-24 md:pt-28">
+        <TripPhotoShowcase slug={slug} title={trip.title} heroImage={heroSrc} />
+      </div>
+
+      {/* Title + meta below the gallery */}
+      <section className="container mx-auto px-6 lg:px-8 pb-8">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+          <p className="text-xs uppercase tracking-[0.25em] text-white/60 mb-3">
+            Home <span className="mx-2 opacity-50">›</span> Nepal <span className="mx-2 opacity-50">›</span> Trekking
+          </p>
+          <h1 className="font-display text-4xl md:text-6xl font-bold tracking-tight mb-4">
+            {trip.title}{trip.days ? ` – ${trip.days} Days` : ""}
+          </h1>
+          <div className="flex flex-wrap items-center gap-3 mb-5">
+            {trip.difficulty && (
+              <Badge variant="outline" className={difficultyColor[trip.difficulty]}>{trip.difficulty}</Badge>
+            )}
+            <Badge className="bg-white/10 text-white border-white/20">{trip.days} Days</Badge>
+            {trip.maxAltitude && (
+              <Badge className="bg-white/10 text-white border-white/20">Max {trip.maxAltitude}</Badge>
+            )}
+            <Badge className="bg-white/10 text-white border-white/20">{trip.region}</Badge>
+          </div>
+          <p className="text-lg text-white/70 max-w-2xl">{trip.summary}</p>
+        </motion.div>
       </section>
 
-      {/* Airbnb-style 5-photo grid + lightbox */}
-      <TripPhotoShowcase slug={slug} title={trip.title} heroImage={heroSrc} />
+
 
 
       {/* Quick-facts strip */}
