@@ -791,21 +791,54 @@ const AdminInventory = () => {
               />
             </div>
 
-            {/* Profile Picture / Main Image (PP) — Drag & Drop */}
+            {/* Card Preview Image (Cover Photo) */}
             <div className="pt-4 mt-2 border-t border-white/10 space-y-3">
-              <h3 className="text-sm font-semibold text-white">Profile Picture (Hero / Thumbnail)</h3>
-              <FileDropzone
-                value={editForm.main_image || null}
-                onChange={(url) => setEditForm({ ...editForm, main_image: url || "" })}
-                label="Drop hero image here or click to upload"
-              />
-              <Input
-                value={editForm.main_image}
-                onChange={(e) => setEditForm({ ...editForm, main_image: e.target.value })}
-                placeholder="…or paste an image URL"
-                className="bg-[#0a0a0f] border-white/10 text-white"
-              />
+              <h3 className="text-sm font-semibold text-white">Card Preview Image (Cover Photo)</h3>
+              <div className="grid grid-cols-1 md:grid-cols-[1fr_220px] gap-4 items-start">
+                <div className="space-y-2">
+                  <FileDropzone
+                    value={editForm.thumbnail_url || null}
+                    onChange={(url) => setEditForm({ ...editForm, thumbnail_url: url || "" })}
+                    label="Drop cover photo here or click to upload"
+                  />
+                  <Input
+                    value={editForm.thumbnail_url}
+                    onChange={(e) => setEditForm({ ...editForm, thumbnail_url: e.target.value })}
+                    placeholder="…or paste an image URL"
+                    className="bg-[#0a0a0f] border-white/10 text-white"
+                  />
+                  <p className="text-[11px] text-gray-500">
+                    This image will be shown on mountain cards and search listings.
+                  </p>
+                </div>
+
+                {/* Live card preview */}
+                <div className="rounded-xl overflow-hidden border border-white/10 bg-[#0a0a0f]">
+                  <div className="relative h-28 bg-white/5">
+                    {editForm.thumbnail_url ? (
+                      <img
+                        src={editForm.thumbnail_url}
+                        alt="Card preview"
+                        className="w-full h-full object-cover"
+                        onError={(e) => { (e.currentTarget as HTMLImageElement).style.opacity = "0.25"; }}
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-[11px] text-gray-600">
+                        No cover photo
+                      </div>
+                    )}
+                  </div>
+                  <div className="p-3 space-y-1">
+                    <p className="text-xs font-semibold text-white line-clamp-1">{editForm.title || "Trek title"}</p>
+                    <p className="text-[10px] text-gray-500 line-clamp-1">
+                      {editForm.region || "Region"} · {editForm.duration_days || "–"} days
+                    </p>
+                    <p className="text-[11px] text-accent font-semibold">${editForm.price_usd || "0"}</p>
+                  </div>
+                </div>
+              </div>
             </div>
+
 
             {/* Hero Photo Grid — 5 distinct slots */}
             <div className="pt-4 mt-2 border-t border-white/10 space-y-3">
