@@ -56,7 +56,7 @@ const TripPhotoShowcase = ({ slug, title, heroImage }: Props) => {
       try {
         const { data: adv } = await (supabase as any)
           .from("adventures")
-          .select("id, gallery_images, main_image")
+          .select("*")
           .eq("slug", slug)
           .maybeSingle();
 
