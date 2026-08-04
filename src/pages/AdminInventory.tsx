@@ -863,9 +863,9 @@ const AdminInventory = () => {
                 </div>
               </div>
               <p className="text-[11px] text-gray-500">
-                Powers the asymmetric trek-detail hero and lightbox. Slot 1 is the large feature image on the left;
-                slots 2–5 fill the right-hand 2×2 grid (slot 5 carries the "See all photos" badge).
-                Upload from your device or paste an image URL.
+                Saved to <code>gallery_urls</code> — used only inside the 5-photo mosaic and lightbox on the trek
+                details page (not on cards). Slot 1 is the large feature image on the left; slots 2–5 fill the
+                right-hand 2×2 grid (slot 5 carries the "See all photos" badge). Upload from your device or paste an image URL.
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                 {[0, 1, 2, 3, 4].map((i) => {
