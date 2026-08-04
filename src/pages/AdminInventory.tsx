@@ -375,21 +375,35 @@ const AdminInventory = () => {
       max_altitude: editForm.max_altitude,
       best_season: editForm.best_season,
       description: editForm.description,
-      main_image: editForm.main_image || heroList[0] || null,
+      main_image: editForm.thumbnail_url || editForm.main_image || heroList[0] || null,
       stripe_price_id: editForm.stripe_price_id,
       paypal_link: editForm.paypal_link,
       manual_payment_info: editForm.manual_payment_info,
     };
-    // Publish the 5-photo hero grid to the adventures.gallery_images column so the
-    // public trek page and lightbox pick it up. Retry without the column if the
-    // schema doesn't have it yet.
-    let { error } = await supabase
-      .from("adventures")
-      .upsert({ ...basePayload, gallery_images: heroList } as any);
-    if (error && /gallery_images/i.test(error.message || "")) {
-      ({ error } = await supabase.from("adventures").upsert(basePayload as any));
+    // Save the card cover (thumbnail_url) and the detail-page mosaic (gallery_urls)
+    // as separate columns. Progressively drop optional columns if the schema
+    // doesn't have them yet.
+    const optional: Record<string, unknown> = {
+      thumbnail_url: editForm.thumbnail_url || null,
+      gallery_urls: heroList,
+      gallery_images: heroList,
+    };
+    let error: { message?: string } | null = null;
+    let attempt = { ...basePayload, ...optional };
+    for (let i = 0; i < 4; i++) {
+      const res = await supabase.from("adventures").upsert(attempt as any);
+      error = res.error;
+      if (!error) break;
+      const missing = Object.keys(optional).find(
+        (k) => k in attempt && new RegExp(k, "i").test(error?.message || "")
+      );
+      if (!missing) break;
+      const next = { ...attempt };
+      delete (next as any)[missing];
+      attempt = next;
     }
     if (error) { toast.error("Failed to save: " + error.message); return; }
+
 
 
     const toDelete = gallery.filter((g) => g._deleted && g.id).map((g) => g.id!);
