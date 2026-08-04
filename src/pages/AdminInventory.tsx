@@ -308,7 +308,15 @@ const AdminInventory = () => {
     })));
 
     const ex = loadTripExtras(adv.id || adv.slug);
-    setExtras(ex);
+    // Seed the gallery slots from the DB columns when nothing is stored locally
+    const dbGallery: string[] = (Array.isArray((adv as any)?.gallery_urls)
+      ? (adv as any).gallery_urls
+      : Array.isArray((adv as any)?.gallery_images)
+        ? (adv as any).gallery_images
+        : []
+    ).filter((u: unknown) => typeof u === "string" && u);
+    const localHero = (ex.heroImages || []).filter((u) => !!u);
+    setExtras(localHero.length ? ex : { ...ex, heroImages: [...dbGallery, "", "", "", "", ""].slice(0, 5) });
     const tiersRaw = localStorage.getItem(`tripPriceTiers:${adv.id || adv.slug}`);
     if (tiersRaw) {
       try { setPriceTiers(JSON.parse(tiersRaw)); } catch { setPriceTiers({ standard: String(adv.price_usd ?? ""), medium: "", luxury: "" }); }
