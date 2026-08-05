@@ -24,6 +24,7 @@ import WhatsAppButton from "@/components/WhatsAppButton";
 import { tripBySlug, TripCategory } from "@/data/tripCatalog";
 import { heroForTrip, isVideoUrl, TRIP_HERO_KEY_PREFIX } from "@/data/tripHeroMap";
 import TripPhotoShowcase from "@/components/TripPhotoShowcase";
+import RelatedResources from "@/components/RelatedResources";
 
 import { useEffect, useMemo, useState } from "react";
 
@@ -46,7 +47,7 @@ const difficultyColor: Record<string, string> = {
 type TierKey = "Standard" | "Medium" | "Luxury";
 const tierMultiplier: Record<TierKey, number> = { Standard: 1, Medium: 1.35, Luxury: 1.85 };
 const tierPerks: Record<TierKey, string[]> = {
-  Standard: ["Tea-house lodges", "Group guide", "Standard transfers"],
+  Standard: ["Teahouse lodges", "Group guide", "Standard transfers"],
   Medium: ["Boutique lodges where possible", "Private guide", "Some premium meals"],
   Luxury: ["Premium lodge collection", "Private guide + porter", "Helicopter segments available"],
 };
@@ -77,7 +78,7 @@ const baseEquipment = {
   "Head & face": ["Sun hat / brimmed cap", "Warm beanie", "UV sunglasses (cat. 3+)", "Buff / neck gaiter"],
   "Body layers": ["Merino base layers", "Fleece mid-layer", "Down jacket (-10°C)", "Waterproof hardshell"],
   "Lower body": ["Trekking trousers", "Insulated trousers (above 4,000m)", "Waterproof overpants", "Thermal long johns"],
-  "Footwear": ["Broken-in trekking boots", "Camp shoes / sandals", "Merino trekking socks (3-4 pairs)"],
+  "Footwear": ["Broken-in trekking boots", "Camp shoes / sandals", "Merino trekking socks (3–4 pairs)"],
   "Bags & packs": ["55–65L duffel (porter)", "30L daypack", "Dry bags / waterproof covers"],
   "Accessories": ["Headlamp + spare batteries", "Trekking poles", "1L water bottles + purification", "Personal first-aid + blister kit"],
 };
@@ -678,6 +679,7 @@ const TripPage = () => {
       </section>
 
       <WhatsAppButton />
+      <RelatedResources />
       <Footer />
     </div>
   );
