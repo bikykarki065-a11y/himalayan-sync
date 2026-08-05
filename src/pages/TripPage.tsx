@@ -224,8 +224,10 @@ const TripPage = () => {
             {trip.title}{trip.days ? ` – ${trip.days} Days` : ""}
           </h1>
           <div className="flex flex-wrap items-center gap-3 mb-5">
-            {trip.difficulty && (
-              <Badge variant="outline" className={difficultyColor[trip.difficulty]}>{trip.difficulty}</Badge>
+            {(trip.difficultyLabel || trip.difficulty) && (
+              <Badge variant="outline" className={difficultyColor[trip.difficulty ?? "Moderate"]}>
+                {trip.difficultyLabel ?? trip.difficulty}
+              </Badge>
             )}
             <Badge className="bg-white/10 text-white border-white/20">{trip.days} Days</Badge>
             {trip.maxAltitude && (
