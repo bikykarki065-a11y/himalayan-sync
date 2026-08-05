@@ -246,10 +246,10 @@ const TripPage = () => {
       <section className="bg-slate-900 border-y border-white/10 sticky top-0 z-30 backdrop-blur-md bg-slate-900/85">
         <div className="hidden md:grid container mx-auto px-6 lg:px-8 grid-cols-5 gap-4 py-4 text-sm">
           {[
-            { icon: Clock, label: "Duration", value: `${trip.days} days` },
-            { icon: TrendingUp, label: "Max altitude", value: trip.maxAltitude ?? "—" },
-            { icon: Users, label: "Group size", value: "2 – 14" },
-            { icon: HomeIcon, label: "Stay", value: "Tea-house / Lodge" },
+            { icon: Clock, label: "Duration", value: `${trip.days} Days` },
+            { icon: TrendingUp, label: "Max elevation", value: trip.maxAltitude ?? "—" },
+            { icon: Users, label: "Group size", value: "2–14 Trekkers" },
+            { icon: HomeIcon, label: "Stay", value: "Teahouse / Lodge" },
             { icon: Shield, label: "Departures", value: "Guaranteed" },
           ].map((s) => (
             <div key={s.label} className="flex items-center gap-3">
