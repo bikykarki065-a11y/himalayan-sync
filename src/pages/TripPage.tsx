@@ -303,12 +303,14 @@ const TripPage = () => {
             </ul>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3 bg-white/5 border border-white/10 p-5 rounded-xl">
               {[
-                { label: "Start / End", value: trip.region ? `${trip.region.split("/")[0].trim()} / Kathmandu` : "Kathmandu" },
+                { label: "Duration", value: `${trip.days} Days` },
+                { label: "Start / End", value: trip.startEnd ?? (trip.region ? `${trip.region.split("/")[0].trim()} / Kathmandu` : "Kathmandu") },
                 { label: "Max elevation", value: trip.maxAltitude ?? "—" },
-                { label: "Accommodation", value: "Tea-house / Lodge" },
-                { label: "Group size", value: "2 – 14" },
+                { label: "Accommodation", value: "Teahouse / Lodge" },
+                { label: "Group size", value: "2–14 Trekkers" },
+                { label: "Departures", value: "Guaranteed" },
                 { label: "Best season", value: trip.bestSeason ?? "—" },
-                { label: "Difficulty", value: trip.difficulty ?? "Moderate" },
+                { label: "Difficulty", value: trip.difficultyLabel ?? trip.difficulty ?? "Moderate" },
               ].map((k) => (
                 <div key={k.label}>
                   <p className="text-[10px] uppercase tracking-wider text-white/50">{k.label}</p>
