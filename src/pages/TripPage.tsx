@@ -24,6 +24,7 @@ import WhatsAppButton from "@/components/WhatsAppButton";
 import { tripBySlug, TripCategory } from "@/data/tripCatalog";
 import { heroForTrip, isVideoUrl, TRIP_HERO_KEY_PREFIX } from "@/data/tripHeroMap";
 import TripPhotoShowcase from "@/components/TripPhotoShowcase";
+import RelatedResources from "@/components/RelatedResources";
 
 import { useEffect, useMemo, useState } from "react";
 
@@ -46,7 +47,7 @@ const difficultyColor: Record<string, string> = {
 type TierKey = "Standard" | "Medium" | "Luxury";
 const tierMultiplier: Record<TierKey, number> = { Standard: 1, Medium: 1.35, Luxury: 1.85 };
 const tierPerks: Record<TierKey, string[]> = {
-  Standard: ["Tea-house lodges", "Group guide", "Standard transfers"],
+  Standard: ["Teahouse lodges", "Group guide", "Standard transfers"],
   Medium: ["Boutique lodges where possible", "Private guide", "Some premium meals"],
   Luxury: ["Premium lodge collection", "Private guide + porter", "Helicopter segments available"],
 };
@@ -77,7 +78,7 @@ const baseEquipment = {
   "Head & face": ["Sun hat / brimmed cap", "Warm beanie", "UV sunglasses (cat. 3+)", "Buff / neck gaiter"],
   "Body layers": ["Merino base layers", "Fleece mid-layer", "Down jacket (-10°C)", "Waterproof hardshell"],
   "Lower body": ["Trekking trousers", "Insulated trousers (above 4,000m)", "Waterproof overpants", "Thermal long johns"],
-  "Footwear": ["Broken-in trekking boots", "Camp shoes / sandals", "Merino trekking socks (3-4 pairs)"],
+  "Footwear": ["Broken-in trekking boots", "Camp shoes / sandals", "Merino trekking socks (3–4 pairs)"],
   "Bags & packs": ["55–65L duffel (porter)", "30L daypack", "Dry bags / waterproof covers"],
   "Accessories": ["Headlamp + spare batteries", "Trekking poles", "1L water bottles + purification", "Personal first-aid + blister kit"],
 };
@@ -224,8 +225,10 @@ const TripPage = () => {
             {trip.title}{trip.days ? ` – ${trip.days} Days` : ""}
           </h1>
           <div className="flex flex-wrap items-center gap-3 mb-5">
-            {trip.difficulty && (
-              <Badge variant="outline" className={difficultyColor[trip.difficulty]}>{trip.difficulty}</Badge>
+            {(trip.difficultyLabel || trip.difficulty) && (
+              <Badge variant="outline" className={difficultyColor[trip.difficulty ?? "Moderate"]}>
+                {trip.difficultyLabel ?? trip.difficulty}
+              </Badge>
             )}
             <Badge className="bg-white/10 text-white border-white/20">{trip.days} Days</Badge>
             {trip.maxAltitude && (
@@ -244,10 +247,10 @@ const TripPage = () => {
       <section className="bg-slate-900 border-y border-white/10 sticky top-0 z-30 backdrop-blur-md bg-slate-900/85">
         <div className="hidden md:grid container mx-auto px-6 lg:px-8 grid-cols-5 gap-4 py-4 text-sm">
           {[
-            { icon: Clock, label: "Duration", value: `${trip.days} days` },
-            { icon: TrendingUp, label: "Max altitude", value: trip.maxAltitude ?? "—" },
-            { icon: Users, label: "Group size", value: "2 – 14" },
-            { icon: HomeIcon, label: "Stay", value: "Tea-house / Lodge" },
+            { icon: Clock, label: "Duration", value: `${trip.days} Days` },
+            { icon: TrendingUp, label: "Max elevation", value: trip.maxAltitude ?? "—" },
+            { icon: Users, label: "Group size", value: "2–14 Trekkers" },
+            { icon: HomeIcon, label: "Stay", value: "Teahouse / Lodge" },
             { icon: Shield, label: "Departures", value: "Guaranteed" },
           ].map((s) => (
             <div key={s.label} className="flex items-center gap-3">
@@ -301,12 +304,14 @@ const TripPage = () => {
             </ul>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3 bg-white/5 border border-white/10 p-5 rounded-xl">
               {[
-                { label: "Start / End", value: trip.region ? `${trip.region.split("/")[0].trim()} / Kathmandu` : "Kathmandu" },
+                { label: "Duration", value: `${trip.days} Days` },
+                { label: "Start / End", value: trip.startEnd ?? (trip.region ? `${trip.region.split("/")[0].trim()} / Kathmandu` : "Kathmandu") },
                 { label: "Max elevation", value: trip.maxAltitude ?? "—" },
-                { label: "Accommodation", value: "Tea-house / Lodge" },
-                { label: "Group size", value: "2 – 14" },
+                { label: "Accommodation", value: "Teahouse / Lodge" },
+                { label: "Group size", value: "2–14 Trekkers" },
+                { label: "Departures", value: "Guaranteed" },
                 { label: "Best season", value: trip.bestSeason ?? "—" },
-                { label: "Difficulty", value: trip.difficulty ?? "Moderate" },
+                { label: "Difficulty", value: trip.difficultyLabel ?? trip.difficulty ?? "Moderate" },
               ].map((k) => (
                 <div key={k.label}>
                   <p className="text-[10px] uppercase tracking-wider text-white/50">{k.label}</p>
@@ -674,6 +679,7 @@ const TripPage = () => {
       </section>
 
       <WhatsAppButton />
+      <RelatedResources />
       <Footer />
     </div>
   );

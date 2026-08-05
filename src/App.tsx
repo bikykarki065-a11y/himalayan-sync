@@ -32,6 +32,7 @@ import NotFound from "./pages/NotFound.tsx";
 import DevPaymentTest from "./pages/DevPaymentTest.tsx";
 import TripPage from "./pages/TripPage.tsx";
 import RegionPage from "./pages/RegionPage.tsx";
+import ResourcePage from "./pages/ResourcePage.tsx";
 import CompanyPage from "./pages/CompanyPage.tsx";
 import Gallery from "./pages/Gallery.tsx";
 import BlogDetails from "./pages/BlogDetails.tsx";
@@ -76,6 +77,8 @@ const App = () => (
           <Route path="/peak-climbing" element={<PeakClimbing />} />
           <Route path="/cultural-tours" element={<CulturalTours />} />
           <Route path="/destinations" element={<Destinations />} />
+          <Route path="/destinations/nepal/everest-region" element={<Navigate to="/regions/everest" replace />} />
+          <Route path="/resources/:slug" element={<ResourcePage />} />
           <Route path="/about" element={<About />} />
           <Route path="/team/:id" element={<TeamMember />} />
           <Route path="/contact" element={<Contact />} />
