@@ -32,6 +32,7 @@ import NotFound from "./pages/NotFound.tsx";
 import DevPaymentTest from "./pages/DevPaymentTest.tsx";
 import TripPage from "./pages/TripPage.tsx";
 import RegionPage from "./pages/RegionPage.tsx";
+import ResourcePage from "./pages/ResourcePage.tsx";
 import CompanyPage from "./pages/CompanyPage.tsx";
 import Gallery from "./pages/Gallery.tsx";
 import BlogDetails from "./pages/BlogDetails.tsx";
