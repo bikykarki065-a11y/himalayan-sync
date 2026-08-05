@@ -126,6 +126,17 @@ export const trips: Trip[] = [
   t("everest-base-camp-trek", "Everest Base Camp Trek", "trek", 14, "Hard", 1450, "Khumbu",
     "The classic trek to the foot of the world's highest mountain through Sherpa villages and glacial valleys.",
     ["Stand at EBC (5,364 m)", "Sunrise from Kala Patthar", "Cross legendary suspension bridges"], "5,545 m"),
+  {
+    ...t("everest-base-camp-trek-13-days", "Everest Base Camp Trek", "trek", 13, "Hard", 1290, "Nepal Himalaya",
+      "Everest Base Camp — a curated Himalayan Sync adventure. Detailed itinerary and pricing will be confirmed by our team based on your travel dates and group size.",
+      [
+        "Small-group, locally-guided experience",
+        "Permits, transfers and accommodation handled end-to-end",
+        "24/7 in-country support from our Kathmandu office",
+      ], "5,545 m / 18,192 ft (Kala Patthar)"),
+    difficultyLabel: "Moderate to Strenuous",
+    startEnd: "Kathmandu / Kathmandu",
+  },
   t("gokyo-lake-trek", "Gokyo Lake Trek", "trek", 13, "Hard", 1390, "Khumbu",
     "Turquoise alpine lakes and the panoramic Gokyo Ri summit far from the EBC crowds.",
     ["Six sacred Gokyo Lakes", "Climb Gokyo Ri (5,357 m)", "Ngozumpa — Nepal's largest glacier"], "5,357 m"),
