@@ -76,6 +76,8 @@ const App = () => (
           <Route path="/peak-climbing" element={<PeakClimbing />} />
           <Route path="/cultural-tours" element={<CulturalTours />} />
           <Route path="/destinations" element={<Destinations />} />
+          <Route path="/destinations/nepal/everest-region" element={<Navigate to="/regions/everest" replace />} />
+          <Route path="/resources/:slug" element={<ResourcePage />} />
           <Route path="/about" element={<About />} />
           <Route path="/team/:id" element={<TeamMember />} />
           <Route path="/contact" element={<Contact />} />
