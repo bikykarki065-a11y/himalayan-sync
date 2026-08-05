@@ -23,6 +23,10 @@ export interface Trip {
   days?: number;
   maxAltitude?: string;
   difficulty?: "Easy" | "Moderate" | "Hard" | "Challenging";
+  /** Optional display label shown instead of `difficulty` (e.g. "Moderate to Strenuous"). */
+  difficultyLabel?: string;
+  /** Optional explicit start / end locations (e.g. "Kathmandu / Kathmandu"). */
+  startEnd?: string;
   priceFromUSD?: number;
   heroImage?: string;
   summary: string;
