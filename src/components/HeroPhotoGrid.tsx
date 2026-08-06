@@ -96,7 +96,7 @@ export default function HeroPhotoGrid({ images, onOpen, onSeeAll, alt }: Props) 
             key={i}
             type="button"
             onClick={() => onOpen(i + 1)}
-            className="group relative overflow-hidden bg-muted"
+            className="group relative overflow-hidden bg-muted rounded-xl h-full w-full"
             aria-label={`${alt} — open photo ${i + 2}`}
           >
             {src ? (
