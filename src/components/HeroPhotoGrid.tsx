@@ -32,13 +32,13 @@ export default function HeroPhotoGrid({ images, onOpen, onSeeAll, alt }: Props) 
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6 }}
-      className="md:grid md:grid-cols-2 md:gap-3 md:h-[520px] lg:h-[560px] md:rounded-2xl md:overflow-hidden"
+      className="md:grid md:grid-cols-2 md:gap-3 md:h-[450px] md:max-h-[450px]"
     >
       {/* Main feature */}
       <button
         type="button"
         onClick={() => onOpen(0)}
-        className="group relative block w-full h-[260px] sm:h-[340px] md:h-full overflow-hidden bg-muted rounded-2xl md:rounded-none"
+        className="group relative block w-full h-[260px] sm:h-[340px] md:h-full overflow-hidden bg-muted rounded-xl"
         aria-label={`${alt} — open photo 1`}
       >
         {main ? (
@@ -96,7 +96,7 @@ export default function HeroPhotoGrid({ images, onOpen, onSeeAll, alt }: Props) 
             key={i}
             type="button"
             onClick={() => onOpen(i + 1)}
-            className="group relative overflow-hidden bg-muted"
+            className="group relative overflow-hidden bg-muted rounded-xl h-full w-full"
             aria-label={`${alt} — open photo ${i + 2}`}
           >
             {src ? (
