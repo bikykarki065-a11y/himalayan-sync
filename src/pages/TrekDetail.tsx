@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
@@ -6,14 +6,13 @@ import {
   Clock, TrendingUp, MapPin, Calendar, Users, Star, Mountain,
   Check, X as XIcon, Phone, ArrowLeft, Footprints, Home, Mail,
   Shield, Award, ChevronLeft, ChevronRight, Sunrise, Loader2,
-  Play, Sparkles, CalendarDays, Package, Map as MapIcon, HelpCircle, MessageSquare,
+  Package, Map as MapIcon, HelpCircle, FileText, Tag, DollarSign,
+  AlertCircle, Info, CheckCircle2, ChevronDown, CheckSquare, Square,
+  RotateCcw, Sparkles, Utensils, Bus, ShieldAlert, BookOpen, Layers,
+  Compass, ArrowRight
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   Accordion,
   AccordionContent,
@@ -23,21 +22,41 @@ import {
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import Newsletter from "@/components/Newsletter";
-
 import WhatsAppButton from "@/components/WhatsAppButton";
 import BookingModal from "@/components/BookingModal";
 import StickyBookingBar from "@/components/StickyBookingBar";
-import AdventureGallerySection from "@/components/AdventureGallerySection";
-import heliLandingAsset from "@/assets/heli-landing.jpg.asset.json";
-import heliOverHimalayasAsset from "@/assets/heli-over-himalayas.jpg.asset.json";
-import luklaAirportAsset from "@/assets/lukla-airport.jpg.asset.json";
-import thameVillageAsset from "@/assets/thame-village.jpg.asset.json";
-import ebcStoneAsset from "@/assets/ebc-stone.jpg.asset.json";
-import HeroPhotoGrid from "@/components/HeroPhotoGrid";
-import { loadTripExtras } from "@/lib/tripExtras";
-import { supabase } from "@/integrations/supabase/client";
+import TrekHeroGallery, { HIMALAYAN_TERTIARY_STOCK } from "@/components/TrekHeroGallery";
+import PhotoGalleryModal, { GalleryPhoto } from "@/components/PhotoGalleryModal";
 
-// ─── Static fallback images ───
+import { getMountainCardPhotos } from "@/data/babaGalleries";
+import { getHimalayanSyncPhotos, getTrekCardImage } from "@/data/himalayanPhotos";
+import { tripBySlug, getTripBySlug } from "@/data/tripCatalog";
+import { getItineraryPackageData, ItineraryPackageData } from "@/data/itineraryCatalog";
+import { resolveDynamicItinerary, DEFAULT_PACKING_CATEGORIES, ResolvedItineraryDay } from "@/lib/dynamicItineraryResolver";
+import { resolveTrekSections, TrekSectionsResolved } from "@/lib/trekSectionsResolver";
+import { supabase } from "@/integrations/supabase/client";
+import { useCurrency } from "@/contexts/CurrencyContext";
+import {
+  getLocalTrekData,
+  subscribeToTrekUpdates,
+  fetchTrekData,
+  TrekCustomData
+} from "@/lib/trekManagerStorage";
+import { loadTripExtras, TripExtras } from "@/lib/tripExtras";
+
+const ADVENTURE_OVERRIDES_KEY = "hs_adventure_overrides_v1";
+function getAdventureOverride(slug: string): Record<string, any> | null {
+  try {
+    const raw = localStorage.getItem(ADVENTURE_OVERRIDES_KEY);
+    if (!raw) return null;
+    const all = JSON.parse(raw);
+    return all[slug] || null;
+  } catch {
+    return null;
+  }
+}
+
+// ─── Static Fallback Images ───
 import trekEverest from "@/assets/trek-everest.jpg";
 import trekAnnapurna from "@/assets/trek-annapurna.jpg";
 import trekLangtang from "@/assets/trek-langtang.jpg";
@@ -48,122 +67,19 @@ import trekGokyo from "@/assets/trek-gokyo.jpg";
 import trekAbc from "@/assets/trek-abc.jpg";
 import trekPoonhill from "@/assets/trek-poonhill.jpg";
 import trekKanchenjunga from "@/assets/trek-kanchenjunga.jpg";
-import trekLuxuryEverest from "@/assets/trek-luxury-everest.jpg";
-import trekLuxuryAnnapurna from "@/assets/trek-luxury-annapurna.jpg";
-import trekHeliGosaikunda from "@/assets/trek-heli-gosaikunda.jpg";
-import trekIslandPeak from "@/assets/trek-island-peak.jpg";
-import trekMeraPeak from "@/assets/trek-mera-peak.jpg";
-import trekLobuche from "@/assets/trek-lobuche.jpg";
-import trekYalaPeak from "@/assets/trek-yala-peak.jpg";
-import trekDolpo from "@/assets/trek-dolpo.jpg";
-import trekMakalu from "@/assets/trek-makalu.jpg";
-import trekNarphu from "@/assets/trek-narphu.jpg";
-import trekRolwaling from "@/assets/trek-rolwaling.jpg";
-import trekLumbini from "@/assets/trek-lumbini.jpg";
-import trekBhaktapur from "@/assets/trek-bhaktapur.jpg";
-import trekMonastery from "@/assets/trek-monastery.jpg";
 import heroImgFallback from "@/assets/trek-ebc-hero.jpg";
-import gallery1 from "@/assets/trek-ebc-gallery-1.jpg";
-import gallery2 from "@/assets/trek-ebc-gallery-2.jpg";
-import gallery3 from "@/assets/trek-ebc-gallery-3.jpg";
 
 const fallbackImages: Record<string, string> = {
-  "everest-base-camp": trekEverest, "annapurna-circuit": trekAnnapurna, "langtang-valley": trekLangtang,
-  "manaslu-circuit": trekManaslu, "upper-mustang": trekMustang, "mardi-himal": trekMardi,
-  "gokyo-lakes": trekGokyo, "annapurna-base-camp": trekAbc, "poon-hill": trekPoonhill,
-  "kanchenjunga": trekKanchenjunga, "everest-luxury-lodge": trekLuxuryEverest,
-  "annapurna-comfort-trail": trekLuxuryAnnapurna, "heli-trek-gosaikunda": trekHeliGosaikunda,
-  "island-peak": trekIslandPeak, "mera-peak": trekMeraPeak, "lobuche-east": trekLobuche,
-  "yala-peak": trekYalaPeak, "upper-dolpo": trekDolpo, "makalu-base-camp": trekMakalu,
-  "nar-phu-valley": trekNarphu, "rolwaling-valley": trekRolwaling,
-  "lumbini-peace-tour": trekLumbini, "medieval-bhaktapur": trekBhaktapur,
-  "buddhist-monastery-retreat": trekMonastery,
-};
-
-// ─── EBC static detail data (used as rich fallback) ───
-const ebcDetailData = {
-  subtitle: "Walk in the footsteps of legends to the foot of the world's highest peak",
-  groupSize: "2–12 People",
-  startPoint: "Kathmandu (Lukla)",
-  endPoint: "Kathmandu",
-  reviews: 127,
-  galleryImages: [trekEverest, gallery1, gallery2, gallery3, heroImgFallback, trekAnnapurna],
-  overview: `The Everest Base Camp trek is the ultimate Himalayan adventure — a journey through Sherpa villages, ancient monasteries, and dramatic glacial valleys to the base of Mount Everest (8,849m). This iconic 14-day trek takes you through Sagarmatha National Park, a UNESCO World Heritage Site, offering unparalleled views of Everest, Lhotse, Nuptse, and Ama Dablam.
-
-Our expert local guides ensure your safety and comfort while sharing the rich culture and history of the Khumbu region. You'll stay in traditional teahouses, share meals with Sherpa families, and witness sunrises that will stay with you forever.`,
-  highlights: [
-    "Stand at the base of the world's highest mountain",
-    "Sunrise from Kala Patthar (5,545m) — the iconic panorama",
-    "Trek through Sagarmatha National Park (UNESCO Heritage)",
-    "Visit Tengboche Monastery — the spiritual heart of Khumbu",
-    "Experience authentic Sherpa hospitality and culture",
-    "Cross dramatic suspension bridges over glacial rivers",
-  ],
-  itinerary: [
-    { day: 1, title: "Arrival in Kathmandu", altitude: "1,400m", walkHours: "–", accommodation: "3-star Hotel", highlight: "Welcome dinner & trek briefing", description: "Welcome at Tribhuvan International Airport. Private transfer to your hotel in Thamel. Evening briefing with your lead guide, equipment check, and welcome dinner at a traditional Nepali restaurant." },
-    { day: 2, title: "Fly to Lukla & Trek to Phakding", altitude: "2,610m", walkHours: "3–4 hrs", accommodation: "Tea House", highlight: "Scenic mountain flight", description: "Scenic 35-minute flight to Lukla (2,860m) — one of the world's most thrilling airport landings. Begin trekking through pine and rhododendron forests along the Dudh Kosi river valley to Phakding." },
-    { day: 3, title: "Phakding to Namche Bazaar", altitude: "3,440m", walkHours: "5–6 hrs", accommodation: "Tea House", highlight: "First Everest views", description: "Cross multiple suspension bridges including the famous Hillary Bridge. Steep ascent through forest to the Sherpa capital of Namche Bazaar. First breathtaking glimpses of Everest on the climb." },
-    { day: 4, title: "Acclimatization Day in Namche", altitude: "3,440m", walkHours: "2–3 hrs", accommodation: "Tea House", highlight: "Everest View Hotel hike", description: "Essential acclimatization day. Morning hike to the Everest View Hotel (3,880m) for a panoramic view of Everest, Lhotse, and Ama Dablam. Visit the Sherpa Culture Museum and bustling local market." },
-    { day: 5, title: "Namche to Tengboche", altitude: "3,860m", walkHours: "5–6 hrs", accommodation: "Tea House", highlight: "Tengboche Monastery", description: "Contour along the valley with stunning views of Ama Dablam. Descend to Phungi Thanga and climb through enchanting rhododendron and birch forests to Tengboche — home to the largest monastery in the Khumbu region." },
-    { day: 6, title: "Tengboche to Dingboche", altitude: "4,410m", walkHours: "5–6 hrs", accommodation: "Tea House", highlight: "Alpine landscape shift", description: "Attend the morning prayer ceremony at Tengboche monastery. Descend to Debuche, cross the Imja Khola, and ascend through increasingly sparse vegetation to the wide valley of Dingboche — a summer yak farming settlement." },
-    { day: 7, title: "Acclimatization Day in Dingboche", altitude: "4,410m", walkHours: "3–4 hrs", accommodation: "Tea House", highlight: "Nagarjun Hill viewpoint", description: "Second acclimatization day. Hike to Nagarjun Hill (5,100m) for extraordinary views of Makalu (8,463m), Lhotse, Island Peak, and the Imja Valley. Rest afternoon to prepare for higher altitudes." },
-    { day: 8, title: "Dingboche to Lobuche", altitude: "4,940m", walkHours: "4–5 hrs", accommodation: "Tea House", highlight: "Thukla Pass memorials", description: "Trek along the lateral moraine of the Khumbu Glacier. Pass through the solemn Thukla Pass (Chukpo Lari) memorial cairns honoring climbers who perished on Everest. Arrive at the remote settlement of Lobuche." },
-    { day: 9, title: "Lobuche to Gorak Shep & EBC", altitude: "5,364m", walkHours: "7–8 hrs", accommodation: "Tea House", highlight: "🏔️ EVEREST BASE CAMP!", description: "The big day. Trek across the Khumbu Glacier moraine to Gorak Shep (5,164m). Drop your bags and continue to Everest Base Camp (5,364m). Stand where mountaineering legends have begun their summit attempts. The Khumbu Icefall towers above." },
-    { day: 10, title: "Kala Patthar Sunrise & Descend", altitude: "5,545m → 4,371m", walkHours: "6–7 hrs", accommodation: "Tea House", highlight: "🌅 Sunrise panorama", description: "Pre-dawn start (4:00 AM) for the climb to Kala Patthar (5,545m) — the best viewpoint for sunrise over Everest. Watch the golden light illuminate the entire Himalayan range. Descend to Pheriche for well-earned rest." },
-    { day: 11, title: "Pheriche to Namche Bazaar", altitude: "3,440m", walkHours: "6–7 hrs", accommodation: "Tea House", highlight: "Rapid descent celebration", description: "Enjoy the rapid descent through familiar terrain with a new perspective. The air feels richer, the colors more vivid. Celebrate the achievement with your group in Namche — shopping for souvenirs and reflecting on the journey." },
-    { day: 12, title: "Namche to Lukla", altitude: "2,860m", walkHours: "6–7 hrs", accommodation: "Tea House", highlight: "Farewell dinner with guides", description: "Final day of trekking. Retrace your steps through the lush forests and across the suspension bridges. Arrive in Lukla for a farewell dinner with your porters and guides — an emotional evening of gratitude." },
-    { day: 13, title: "Fly Lukla to Kathmandu", altitude: "1,400m", walkHours: "–", accommodation: "3-star Hotel", highlight: "Certificate ceremony", description: "Morning flight back to Kathmandu. Free time for last-minute shopping, spa treatments, or sightseeing. Evening certificate ceremony recognizing your achievement, followed by a farewell group dinner." },
-    { day: 14, title: "Departure Day", altitude: "1,400m", walkHours: "–", accommodation: "–", highlight: "Departure with memories", description: "Private airport transfer at your convenience. Departure with memories of a lifetime, new friendships forged on the trail, and a piece of the Himalayas in your heart. Until next time — Namaste! 🙏" },
-  ],
-  included: [
-    "Airport transfers in Kathmandu (private vehicle)",
-    "3-star hotel in Kathmandu with breakfast (2 nights)",
-    "Domestic flights: Kathmandu–Lukla–Kathmandu",
-    "All meals during the trek (Breakfast, Lunch, Dinner)",
-    "Experienced NATHM-certified English-speaking guide",
-    "Porter service (1 porter per 2 trekkers, max 20kg)",
-    "Sagarmatha National Park entry permit",
-    "TIMS card (Trekkers' Information Management System)",
-    "All lodge/teahouse accommodation on trek",
-    "First aid medical kit with oximeter",
-    "Sleeping bag & down jacket (if required)",
-    "Welcome & farewell dinner in Kathmandu",
-    "All government taxes and service charges",
-    "Trek completion certificate",
-  ],
-  excluded: [
-    "International airfare to/from Kathmandu",
-    "Nepal visa fee ($30 for 15 days / $50 for 30 days)",
-    "Travel & rescue insurance (mandatory, min $100k coverage)",
-    "Personal expenses, tips & gratuities",
-    "Alcoholic & bottled beverages on trek",
-    "Hot showers and device charging ($2–5 per use)",
-    "Extra porter or personal guide supplement",
-    "Emergency helicopter evacuation (covered by insurance)",
-  ],
-  faqs: [
-    { q: "How difficult is the Everest Base Camp trek?", a: "The EBC trek is rated as challenging but does not require technical climbing skills. Good cardiovascular fitness and mental determination are essential. We include two acclimatization days to help your body adjust to altitude. Most reasonably fit people complete it successfully with proper preparation." },
-    { q: "What is the best time to do this trek?", a: "The best seasons are March–May (spring) and September–November (autumn). Spring offers blooming rhododendrons and warmer temperatures, while autumn provides the clearest mountain views, stable weather, and vibrant festivals. Winter treks (Dec–Feb) are possible but very cold." },
-    { q: "Do I need prior trekking experience?", a: "Prior high-altitude trekking experience is helpful but not mandatory. We recommend regular cardio exercise (jogging, cycling, swimming, stair climbing) for at least 2–3 months before the trek. Practice with multi-day hikes carrying a backpack if possible." },
-    { q: "Is altitude sickness a concern?", a: "Yes, Acute Mountain Sickness (AMS) is possible above 3,500m. Our guides are trained in AMS prevention and management. We carry pulse oximeters, follow a careful ascent profile with rest days, and can arrange emergency evacuation if needed. Your travel insurance must cover helicopter rescue." },
-    { q: "What about internet and phone connectivity?", a: "Wi-Fi is available at most tea houses for a small fee ($2–5/day). Nepal Telecom (NTC) signals are available up to Namche Bazaar. Beyond that, satellite phones are available for emergencies. We recommend downloading offline maps and letting loved ones know about limited connectivity." },
-    { q: "Can I customize the itinerary?", a: "Absolutely! We can add side trips to Gokyo Lakes (+3 days), combine with Island Peak climbing (+4 days), or extend your Kathmandu stay. Private departures for groups of 2+ can start on any date. Contact us to create your perfect trek." },
-    { q: "What kind of accommodation is on the trek?", a: "You'll stay in traditional Sherpa-run tea houses (lodges) along the trail. Rooms are simple but clean with twin beds and warm blankets. Common dining areas have wood-burning stoves. Hot showers are available for a small fee. In Kathmandu, we provide 3-star hotel accommodation." },
-    { q: "How much spending money should I bring?", a: "We recommend $15–25 per day for drinks, snacks, hot showers, Wi-Fi, charging, and souvenirs. Budget $50–100 for tips (guide and porters). Total extra budget: approximately $300–500 in cash (USD or NPR). ATMs are available in Namche Bazaar." },
-  ],
-  pricing: [
-    { label: "Solo Trekker", price: 1899, note: "Private guide included", popular: false },
-    { label: "2–4 People", price: 1499, note: "Most popular choice", popular: true },
-    { label: "5–8 People", price: 1299, note: "Group discount applied", popular: false },
-    { label: "9+ People", price: 1099, note: "Best value for large groups", popular: false },
-  ],
-};
-
-const difficultyColor: Record<string, string> = {
-  Easy: "bg-green-500/10 text-green-700 border-green-200",
-  Moderate: "bg-yellow-500/10 text-yellow-700 border-yellow-200",
-  Challenging: "bg-accent/10 text-accent border-accent/20",
-  Strenuous: "bg-red-500/10 text-red-700 border-red-200",
+  "everest-base-camp": trekEverest,
+  "annapurna-circuit": trekAnnapurna,
+  "langtang-valley": trekLangtang,
+  "manaslu-circuit": trekManaslu,
+  "upper-mustang": trekMustang,
+  "mardi-himal": trekMardi,
+  "gokyo-lakes": trekGokyo,
+  "annapurna-base-camp": trekAbc,
+  "poon-hill": trekPoonhill,
+  "kanchenjunga": trekKanchenjunga,
 };
 
 interface Adventure {
@@ -178,13 +94,7 @@ interface Adventure {
   max_altitude: string;
   best_season: string;
   region: string;
-  region_tag: string;
-  category: string;
   main_image: string | null;
-  season_tags: string[];
-  stripe_price_id?: string | null;
-  paypal_link?: string | null;
-  manual_payment_info?: string | null;
 }
 
 interface GalleryItem {
@@ -193,533 +103,502 @@ interface GalleryItem {
   caption: string | null;
   media_type: string;
   video_url: string | null;
-  is_featured: boolean;
+  sort_order?: number;
 }
-
-const getVideoThumbnail = (url: string): string | null => {
-  const ytMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]+)/);
-  if (ytMatch) return `https://img.youtube.com/vi/${ytMatch[1]}/hqdefault.jpg`;
-  return null;
-};
-
-const getVideoEmbedUrl = (url: string): string | null => {
-  const ytMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]+)/);
-  if (ytMatch) return `https://www.youtube.com/embed/${ytMatch[1]}`;
-  const vimeoMatch = url.match(/vimeo\.com\/(\d+)/);
-  if (vimeoMatch) return `https://player.vimeo.com/video/${vimeoMatch[1]}`;
-  return null;
-};
 
 const TrekDetail = () => {
   const { slug } = useParams();
   const navigate = useNavigate();
-  const [bookingOpen, setBookingOpen] = useState(false);
 
-  const handleBookNow = () => {
-    if (slug) navigate(`/checkout/${slug}`);
-  };
-  const [lightboxImg, setLightboxImg] = useState<string | null>(null);
-  const [lightboxIdx, setLightboxIdx] = useState(0);
+  const [bookingOpen, setBookingOpen] = useState(false);
   const [adventure, setAdventure] = useState<Adventure | null>(null);
   const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
-  const [relatedTreks, setRelatedTreks] = useState<Adventure[]>([]);
   const [loading, setLoading] = useState(true);
-  const [videoModal, setVideoModal] = useState<string | null>(null);
-  const [elevationUnit, setElevationUnit] = useState<"m" | "ft">("m");
-
-
-  // ─── Customize Trip form state ───
-  const [customizeOpen, setCustomizeOpen] = useState(false);
-  const [customStartDate, setCustomStartDate] = useState("");
-  const [customGroupSize, setCustomGroupSize] = useState(2);
-  const [customTier, setCustomTier] = useState<"Standard" | "Medium" | "Luxury">("Standard");
-  const [customNotes, setCustomNotes] = useState("");
-  const [customSubmitting, setCustomSubmitting] = useState(false);
+  const [customTrekData, setCustomTrekData] = useState<TrekCustomData | null>(() => getLocalTrekData(slug || ""));
+  const [tripExtras, setTripExtras] = useState<TripExtras>(() => loadTripExtras(slug || ""));
+  const [adventureOverride, setAdventureOverride] = useState<Record<string, any> | null>(() => getAdventureOverride(slug || ""));
 
   useEffect(() => {
     if (!slug) return;
-    const fetchData = async () => {
+    setTripExtras(loadTripExtras(slug));
+    setAdventureOverride(getAdventureOverride(slug));
+    fetchTrekData(slug).then((res) => {
+      if (res) setCustomTrekData(res);
+    });
+    const refreshLocal = () => {
+      setCustomTrekData(getLocalTrekData(slug));
+      setTripExtras(loadTripExtras(slug));
+      setAdventureOverride(getAdventureOverride(slug));
+    };
+    const unsubscribe = subscribeToTrekUpdates(slug, refreshLocal);
+    window.addEventListener("hs_adventure_updated", refreshLocal);
+    return () => {
+      unsubscribe();
+      window.removeEventListener("hs_adventure_updated", refreshLocal);
+    };
+  }, [slug]);
+
+  // Dynamic document data parsed from Desktop/iternary files
+  const packageDoc = useMemo<ItineraryPackageData | null>(() => {
+    return getItineraryPackageData(slug || "");
+  }, [slug]);
+
+  useEffect(() => {
+    if (!slug) return;
+    async function fetchTrekData() {
       setLoading(true);
-      // Fetch adventure by slug (case-insensitive)
-      const { data: adv } = await supabase
-        .from("adventures")
-        .select("*")
-        .ilike("slug", slug)
-        .eq("is_archived", false)
-        .maybeSingle();
-
-      if (!adv) {
-        // Trek not found — redirect back with toast
-        toast("Trek details updating, please try again.");
-        navigate("/treks");
-        return;
-      }
-
-      setAdventure(adv as Adventure);
-      // Fetch gallery
-      const { data: gal } = await supabase
-        .from("adventure_gallery")
-        .select("*")
-        .eq("adventure_id", adv.id)
-        .order("sort_order");
-      if (gal) setGalleryItems(gal as unknown as GalleryItem[]);
-
-      // Fetch related treks (same region, different slug)
-      const { data: related } = await supabase
-        .from("adventures")
-        .select("*")
-        .eq("is_archived", false)
-        .neq("slug", slug)
-        .eq("region_tag", adv.region_tag)
-        .limit(3);
-      if (related && related.length > 0) {
-        setRelatedTreks(related as Adventure[]);
-      } else {
-        const { data: fallback } = await supabase
+      try {
+        const { data: adv, error } = await supabase
           .from("adventures")
           .select("*")
+          .ilike("slug", slug)
           .eq("is_archived", false)
-          .neq("slug", slug)
-          .limit(3);
-        if (fallback) setRelatedTreks(fallback as Adventure[]);
+          .maybeSingle();
+
+        if (error) {
+          console.warn("Supabase fetch adventure error:", error.message);
+        }
+
+        if (adv) {
+          setAdventure(adv as Adventure);
+          try {
+            const { data: gal } = await supabase
+              .from("adventure_gallery")
+              .select("*")
+              .eq("adventure_id", adv.id)
+              .order("sort_order");
+            if (gal) setGalleryItems(gal as unknown as GalleryItem[]);
+          } catch (gErr) {
+            console.warn("Gallery fetch error:", gErr);
+          }
+        } else {
+          // Build fallback object from catalog or Desktop document
+          const catTrip = tripBySlug(slug);
+          const dynamicTitle =
+            packageDoc?.rawTitle ||
+            catTrip?.title ||
+            slug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+          const dynamicDuration =
+            catTrip?.days || (packageDoc?.itineraryDays?.length || 12);
+          setAdventure({
+            id: slug,
+            title: dynamicTitle,
+            slug: slug,
+            description:
+              packageDoc?.metaDesc ||
+              catTrip?.summary ||
+              "Ultimate Himalayan adventure.",
+            difficulty: catTrip?.difficulty || "Moderate to Strenuous",
+            duration_days: dynamicDuration,
+            price_usd: catTrip?.priceFromUSD || 1499,
+            rating: 4.9,
+            max_altitude: catTrip?.maxAltitude || "5,416 m",
+            best_season: catTrip?.bestSeason || "Mar–May & Sep–Nov",
+            region: catTrip?.region || "Himalayas, Nepal",
+            main_image: fallbackImages[slug] || heroImgFallback,
+          });
+        }
+      } catch (err) {
+        console.error("Error in TrekDetail fetchTrekData:", err);
+        const catTrip = tripBySlug(slug);
+        const dynamicTitle =
+          packageDoc?.rawTitle ||
+          catTrip?.title ||
+          slug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+        const dynamicDuration =
+          catTrip?.days || (packageDoc?.itineraryDays?.length || 12);
+        setAdventure({
+          id: slug,
+          title: dynamicTitle,
+          slug: slug,
+          description:
+            packageDoc?.metaDesc ||
+            catTrip?.summary ||
+            "Ultimate Himalayan adventure.",
+          difficulty: catTrip?.difficulty || "Moderate to Strenuous",
+          duration_days: dynamicDuration,
+          price_usd: catTrip?.priceFromUSD || 1499,
+          rating: 4.9,
+          max_altitude: catTrip?.maxAltitude || "5,416 m",
+          best_season: catTrip?.bestSeason || "Mar–May & Sep–Nov",
+          region: catTrip?.region || "Himalayas, Nepal",
+          main_image: fallbackImages[slug] || heroImgFallback,
+        });
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
-    };
-    fetchData();
-  }, [slug, navigate]);
+    }
 
-  // Save scroll position for back button
-  useEffect(() => {
-    return () => {
-      // When leaving this page, we don't need to do anything special
-      // The Treks page will handle its own scroll restoration
-    };
-  }, []);
+    fetchTrekData();
+  }, [slug, packageDoc]);
 
-  const isEbc = slug === "everest-base-camp";
-  const detail = isEbc ? ebcDetailData : null;
+  const { currency, formatPrice } = useCurrency();
+  const [selectedTierIdx, setSelectedTierIdx] = useState<number | null>(null);
 
-  const heroImage = adventure?.main_image || fallbackImages[slug || ""] || heroImgFallback;
-  const title = adventure?.title || "Trek";
-  const price = adventure ? Number(adventure.price_usd) : 0;
-  const rating = adventure ? Number(adventure.rating) : 4.5;
-  const difficulty = adventure?.difficulty || "Moderate";
-  const maxAltitude = adventure?.max_altitude || "";
-  const bestSeason = adventure?.best_season || "";
-  const durationDays = adventure?.duration_days || 0;
-  const description = adventure?.description || "";
-  const region = adventure?.region || "";
-
-  // Build gallery images array: from DB gallery items + fallback.
-  // If the DB is unreachable or the trek has no gallery yet, fall back to a
-  // curated set of 5 high-resolution Himalayan Unsplash photos so the
-  // Airbnb-style 5-photo hero grid and lightbox always render.
-  const dbGalleryImages = galleryItems
-    .filter(g => g.media_type === "image")
-    .map(g => g.image_url);
-  const dbVideoItems = galleryItems.filter(g => g.media_type === "video");
-  const HIMALAYAN_FALLBACK_GALLERY = [
-    "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=1600&q=80&auto=format&fit=crop",
-    "https://images.unsplash.com/photo-1486911278844-a81c5267e227?w=1600&q=80&auto=format&fit=crop",
-    "https://images.unsplash.com/photo-1516575150278-77136aed6920?w=1600&q=80&auto=format&fit=crop",
-    "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1600&q=80&auto=format&fit=crop",
-    "https://images.unsplash.com/photo-1519681393784-d120267933ba?w=1600&q=80&auto=format&fit=crop",
-  ];
-  // Slug-specific curated defaults for signature trips. Used only when the
-  // admin has not uploaded gallery photos yet.
-  const SLUG_DEFAULT_GALLERIES: Record<string, string[]> = {
-    "everest-view-heli-trek": [
-      // 1. Heli landing on mountain pad near Everest
-      heliLandingAsset.url,
-      // 2. Group / helicopter with EBC stone marker
-      ebcStoneAsset.url,
-      // 3. Lukla airport runway with Mount Kongde
-      luklaAirportAsset.url,
-      // 4. Thame / Himalayan valley village aerial view
-      thameVillageAsset.url,
-      // 5. Red helicopter flying near snowy peak
-      heliOverHimalayasAsset.url,
-    ],
+  const handleBookNow = () => {
+    const chosen = selectedTierIdx !== null ? sections.groupTiers[selectedTierIdx] : null;
+    if (chosen?.custom) {
+      setBookingOpen(true);
+      return;
+    }
+    if (slug) {
+      const paxParam = chosen?.minPax ? `?pax=${chosen.minPax}` : "";
+      navigate(`/checkout/${slug}${paxParam}`);
+    }
   };
-  const normalize = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
-  const slugKey = normalize(slug || "");
-  const titleKey = normalize(title || "");
-  const isHeliView =
-    slugKey.startsWith("everest-view-heli-trek") ||
-    titleKey.startsWith("everest-view-heli-trek");
-  const slugDefault = isHeliView ? SLUG_DEFAULT_GALLERIES["everest-view-heli-trek"] : undefined;
-  // Admin-managed `gallery_images` array column (when present on the row)
-  const columnGallery: string[] = Array.isArray((adventure as any)?.gallery_images)
-    ? ((adventure as any).gallery_images as any[]).filter((u) => typeof u === "string" && u)
-    : [];
-  const displayGalleryImages = dbGalleryImages.length > 0
-    ? dbGalleryImages
-    : columnGallery.length > 0
-      ? columnGallery
-      : (slugDefault
-          ? slugDefault
-          : (detail?.galleryImages && detail.galleryImages.length >= 5
-              ? detail.galleryImages
-              : HIMALAYAN_FALLBACK_GALLERY));
 
+  const title = adventureOverride?.title || adventure?.title || catTrip?.title || packageDoc?.rawTitle || slug?.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) || "Himalayan Expedition";
+  const price = Number(adventureOverride?.price_usd) || adventure?.price_usd || 1499;
+  const rating = adventure?.rating || 4.9;
+  const difficulty = adventureOverride?.difficulty || adventure?.difficulty || "Moderate to Strenuous";
+  const durationDays = Number(adventureOverride?.duration_days) || adventure?.duration_days || (packageDoc?.itineraryDays?.length || 12);
+  const heroImage = adventureOverride?.thumbnail_url || adventureOverride?.main_image || adventure?.main_image || fallbackImages[slug || ""] || heroImgFallback;
+  const maxAltitude = adventureOverride?.max_altitude || adventure?.max_altitude || "5,416 m";
+  const bestSeason = adventureOverride?.best_season || adventure?.best_season || "Mar–May & Sep–Nov";
+  const region = adventureOverride?.region || adventure?.region || "Himalayas, Nepal";
 
-  // ─── 5-slot Hero Photo Grid ───
-  // Admins assign 5 distinct hero slots via /admin/inventory (persisted via tripExtras).
-  // Fallback chain: admin slots → gallery → main hero image (repeated).
-  const extras = loadTripExtras(adventure?.id || slug || "");
-  const fillImg = (arr: string[], i: number) =>
-    arr[i] || displayGalleryImages[i] || displayGalleryImages[i % Math.max(displayGalleryImages.length, 1)] || heroImage;
-  const heroSlots = [0, 1, 2, 3, 4].map((i) => fillImg(extras.heroImages || [], i));
-  // Combined image pool for lightbox: dedup admin slots + gallery
-  const lightboxPool = Array.from(new Set([...heroSlots, ...displayGalleryImages].filter(Boolean)));
-  const captionByUrl: Record<string, string> = {};
-  galleryItems.forEach(g => { if (g.image_url && g.caption) captionByUrl[g.image_url] = g.caption; });
-  const currentCaption = lightboxImg ? captionByUrl[lightboxImg] : undefined;
+  // Dynamic photo pipeline with Admin Custom Gallery Priority:
+  // 1. Top Priority: Admin custom gallery from trekManagerStorage / Supabase
+  // 2. Local himalayan-sync photo assets matching title (/himalayan-sync photo/{title} {1-5}.jpg)
+  // 3. Database gallery images from Supabase (adventure_gallery)
+  // 4. Secondary mountain card gallery photos
+  // 5. Tertiary: High-resolution Himalayan stock images
+  const extraHeroUrls = (tripExtras.heroImages || []).filter((u) => !!u && u.trim().length > 0);
+  const adminGallery = customTrekData?.gallery?.length
+    ? customTrekData.gallery
+    : extraHeroUrls.map((url, idx) => ({ id: `extra-${idx}`, url, caption: `${title} — Photo ${idx + 1}` }));
+  const adminGalleryUrls = adminGallery.map((g) => g.url).filter(Boolean);
+  const galleryUrls = adminGalleryUrls.length > 0 ? adminGalleryUrls : galleryItems.map((g) => g.image_url).filter(Boolean);
+  const himalayanPhotos = getHimalayanSyncPhotos(title, slug);
+  const babaPhotos = getMountainCardPhotos(slug || "", heroImage);
 
-  const currentYear = new Date().getFullYear();
-  const waMessage = `Namaste Himalayan Sync! I am viewing the ${title} ($${price}). I would like to check availability for ${currentYear}.`;
-  const waUrl = `https://wa.me/9779746883075?text=${encodeURIComponent(waMessage)}`;
+  // Top 5-Photo Grid slots: If admin provided gallery photos, use them directly!
+  const heroSlots = adminGalleryUrls.length >= 5
+    ? adminGalleryUrls.slice(0, 5)
+    : adminGalleryUrls.length > 0
+    ? [0, 1, 2, 3, 4].map((i) => adminGalleryUrls[i] || himalayanPhotos[i] || babaPhotos[i] || heroImage || HIMALAYAN_TERTIARY_STOCK[i])
+    : himalayanPhotos && himalayanPhotos.length >= 5
+    ? himalayanPhotos
+    : [0, 1, 2, 3, 4].map((i) => himalayanPhotos[i] || babaPhotos[i] || galleryUrls[i] || heroImage || HIMALAYAN_TERTIARY_STOCK[i]);
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-background">
-        <Navbar />
-        <div className="flex items-center justify-center min-h-[70vh]">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
-        <Footer />
-      </div>
-    );
-  }
+  // Dynamic photo gallery objects for Fullscreen Lightbox Modal
+  const galleryPhotos = useMemo<GalleryPhoto[]>(() => {
+    const result: GalleryPhoto[] = [];
+    const seen = new Set<string>();
 
-  if (!adventure) {
-    return (
-      <div className="min-h-screen bg-background">
-        <Navbar />
-        <div className="flex items-center justify-center min-h-[70vh]">
-          <motion.div
-            className="text-center px-6"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <Mountain className="h-16 w-16 text-muted-foreground/30 mx-auto mb-6" />
-            <h1 className="font-display text-4xl font-bold text-foreground mb-4">Trek Not Found</h1>
-            <p className="font-body text-muted-foreground mb-8 max-w-md mx-auto">
-              This trek page is coming soon. Explore our available adventures below.
-            </p>
-            <Link to="/treks">
-              <Button className="bg-accent text-accent-foreground hover:bg-accent/90 font-body rounded-full px-8 py-5">
-                <ArrowLeft className="h-4 w-4 mr-2" /> Browse All Treks
-              </Button>
-            </Link>
-          </motion.div>
-        </div>
-      
-      <Newsletter />
-        <Footer />
-      </div>
-    );
-  }
+    // 1. Admin custom gallery from trekManagerStorage
+    adminGallery.forEach((g, idx) => {
+      if (g.url && !seen.has(g.url)) {
+        seen.add(g.url);
+        result.push({
+          id: g.id || `custom-photo-${idx}`,
+          image_url: g.url,
+          caption: g.caption || `${title} — Photo ${idx + 1}`,
+          title: g.caption || `${title} — View ${idx + 1}`,
+          tags: [region, difficulty, "Expedition", "Admin Photo"],
+          sort_order: idx,
+        });
+      }
+    });
+
+    // 2. Admin photos from Supabase (adventure_gallery)
+    galleryItems.forEach((g) => {
+      if (g.image_url && !seen.has(g.image_url)) {
+        seen.add(g.image_url);
+        result.push({
+          id: g.id,
+          image_url: g.image_url,
+          caption: g.caption || `${title} — Official Admin Photo`,
+          title: g.caption || title,
+          tags: [region, difficulty, "Expedition", "Nepal"],
+          sort_order: g.sort_order,
+        });
+      }
+    });
+
+    // 3. Local Himalayan Sync photos (/himalayan-sync photo/{Title} {1-5}.jpg)
+    himalayanPhotos.forEach((url, i) => {
+      if (url && !seen.has(url)) {
+        seen.add(url);
+        result.push({
+          image_url: url,
+          caption: `${title} — Expedition Trail View ${i + 1}`,
+          title: `${title} — Trail View ${i + 1}`,
+          tags: [region, "Scenic", "Himalayas", "Trail"],
+        });
+      }
+    });
+
+    // 4. Featured Hero Image
+    if (heroImage && !seen.has(heroImage)) {
+      seen.add(heroImage);
+      result.unshift({
+        image_url: heroImage,
+        caption: `${title} — Featured Expedition Panorama`,
+        title: `${title} — Panorama`,
+        tags: [region, "Mountain", "Panorama"],
+      });
+    }
+
+    // 5. Secondary mountain card gallery photos
+    babaPhotos.forEach((url, i) => {
+      if (url && !seen.has(url)) {
+        seen.add(url);
+        result.push({
+          image_url: url,
+          caption: `${title} — Mountain Vista ${i + 1}`,
+          title: `${title} — Vista ${i + 1}`,
+          tags: [region, "Peak", "High Altitude"],
+        });
+      }
+    });
+
+    // 6. Tertiary high-resolution stock fallback
+    HIMALAYAN_TERTIARY_STOCK.forEach((url, i) => {
+      if (url && !seen.has(url)) {
+        seen.add(url);
+        result.push({
+          image_url: url,
+          caption: `${title} — High Altitude Landscape ${i + 1}`,
+          title: `${title} — Landscape ${i + 1}`,
+          tags: [region, "Glacier", "Landscape"],
+        });
+      }
+    });
+
+    return result;
+  }, [adminGallery, galleryItems, himalayanPhotos, heroImage, babaPhotos, title, region, difficulty]);
+
+  // Dynamic itinerary resolver
+  const dynamicItinerary = useMemo<ResolvedItineraryDay[]>(() => {
+    return resolveDynamicItinerary(slug || "", title, durationDays, region);
+  }, [slug, title, durationDays, region, packageDoc]);
+
+  // Effective Detailed Itinerary (Admin custom itinerary takes precedence)
+  const effectiveItinerary = useMemo<ResolvedItineraryDay[]>(() => {
+    if (customTrekData?.itinerary && customTrekData.itinerary.length > 0) {
+      return customTrekData.itinerary.map((d, idx) => ({
+        dayNumber: d.day || idx + 1,
+        title: d.title || `Day ${d.day || idx + 1}`,
+        description: d.description || "",
+        altitude: d.altitude || undefined,
+        duration: d.duration || undefined,
+      }));
+    }
+    if (tripExtras.itinerary && tripExtras.itinerary.length > 0) {
+      return tripExtras.itinerary.map((d, idx) => ({
+        dayNumber: d.day || idx + 1,
+        title: d.title || `Day ${d.day || idx + 1}`,
+        description: d.detail || "",
+      }));
+    }
+    return dynamicItinerary;
+  }, [customTrekData, tripExtras.itinerary, dynamicItinerary]);
+
+  // Comprehensive Structured Sections Resolver
+  const sections = useMemo<TrekSectionsResolved>(() => {
+    const resolved = resolveTrekSections(packageDoc, slug || "", title, durationDays, price, region, maxAltitude, difficulty);
+    return {
+      ...resolved,
+      includes: tripExtras.includes.length > 0 ? tripExtras.includes : resolved.includes,
+      excludes: tripExtras.excludes.length > 0 ? tripExtras.excludes : resolved.excludes,
+    };
+  }, [packageDoc, slug, title, durationDays, price, region, maxAltitude, difficulty, tripExtras.includes, tripExtras.excludes]);
+
+  // Effective Day Summary (Short Overview / Route Glance)
+  const effectiveDaySummaries = useMemo<{ day: number; title: string; altitude?: string }[]>(() => {
+    if (customTrekData?.daySummaries && customTrekData.daySummaries.length > 0) {
+      return customTrekData.daySummaries.map((d, i) => ({
+        day: d.day || i + 1,
+        title: d.title || `Day ${d.day || i + 1}`,
+        altitude: d.altitude || undefined,
+      }));
+    }
+    if (customTrekData?.itinerary && customTrekData.itinerary.length > 0) {
+      return customTrekData.itinerary.map((d, i) => ({
+        day: d.day || i + 1,
+        title: d.title || `Day ${d.day || i + 1}`,
+        altitude: d.altitude || undefined,
+      }));
+    }
+    return sections.daySummaries;
+  }, [customTrekData, sections.daySummaries]);
+
+  // Multi-paragraph narrative overview for the dedicated Trek Overview section
+  const effectiveOverviewParagraphs = useMemo<string[]>(() => {
+    if (customTrekData?.overview_text?.trim()) {
+      return customTrekData.overview_text
+        .split(/\n\s*\n/)
+        .map((p) => p.trim())
+        .filter(Boolean);
+    }
+
+    if (slug?.includes("everest-base-camp") || slug?.includes("ebc")) {
+      return [
+        `The ${title} is a journey into the heart of the Himalayas. Over ${durationDays} days, you walk through ancient Sherpa villages, cross high suspension bridges, and stand at the foot of the world's highest mountain.`,
+        `This ${durationDays}-day version is designed for trekkers who want a more relaxed pace. It includes two full acclimatization days—one in Namche Bazaar and one in Dingboche—plus an extra buffer day before the push to Base Camp. This extra day significantly reduces the risk of altitude sickness and gives you more time to soak in the mountain views.`,
+        "The trek starts with a flight from Kathmandu to Lukla. From there, you follow the Dudh Koshi River through forests of pine and rhododendron. You climb to Namche Bazaar, the gateway to Everest, and continue to Tengboche Monastery, the spiritual center of the Khumbu. The trail takes you through Dingboche, Lobuche, and Gorak Shep before reaching Everest Base Camp at 5,364 meters.",
+        "After Base Camp, you hike to Kala Patthar at sunrise for the best view of Everest. Then you descend through the same valley, with the mountains slowly disappearing behind you.",
+        `The ${durationDays}-day itinerary gives you more time to rest, more time to explore, and a higher chance of success. If you have the extra days, this is the version we recommend.`
+      ];
+    }
+
+    if (packageDoc?.metaDesc) {
+      return [
+        packageDoc.metaDesc,
+        `Experience the legendary trails of ${title} across the magnificent ${region} terrain. Traversing high alpine passes, rhododendron forests, and traditional settlements, this ${durationDays}-day expedition is fully supported by our licensed mountain leaders and certified Sherpa guides.`,
+        `Daily walking stages average 5 to 7 hours with built-in acclimatization profiles up to ${maxAltitude} to maximize your safety, comfort, and summit success. Every transfer, lodge booking, permit, and meal is handled end-to-end with zero logistical friction.`
+      ];
+    }
+
+    return [
+      `${title} is one of the premier trekking adventures in ${region}. Over ${durationDays} unforgettable days, you traverse pristine alpine trails, encounter welcoming local communities, and experience the raw majesty of the Himalayas up close.`,
+      `Designed for both passionate hikers and seasoned mountain enthusiasts, this route features balanced daily walking times and gradual elevation gains up to ${maxAltitude}, ensuring optimal acclimatization and panoramic mountain vistas.`,
+      `Every aspect of the journey—from airport transfers and permits to teahouse accommodations and full meal plans—is orchestrated with Himalayan Sync's signature safety-first logistics and licensed local guides.`
+    ];
+  }, [customTrekData?.overview_text, slug, title, region, durationDays, maxAltitude, packageDoc?.metaDesc]);
+
+  // Accordion memory for detailed itinerary days
+  const [expandedDays, setExpandedDays] = useState<Record<number, boolean>>(() => ({
+    0: true,
+    1: true,
+    2: true,
+  }));
+
+  const toggleDay = (idx: number) => {
+    setExpandedDays((prev) => ({ ...prev, [idx]: !prev[idx] }));
+  };
+
+  const expandAllDays = () => {
+    const all: Record<number, boolean> = {};
+    effectiveItinerary.forEach((_, i) => { all[i] = true; });
+    setExpandedDays(all);
+  };
+
+  const collapseAllDays = () => {
+    setExpandedDays({});
+  };
+
+  // Lightbox modal state
+  const [isGalleryModalOpen, setIsGalleryModalOpen] = useState(false);
+  const [lightboxIdx, setLightboxIdx] = useState<number>(0);
 
   const openLightbox = (idx: number) => {
     setLightboxIdx(idx);
-    setLightboxImg(lightboxPool[idx] || displayGalleryImages[idx]);
+    setIsGalleryModalOpen(true);
   };
 
-  const navigateLightbox = (dir: 1 | -1) => {
-    const pool = lightboxPool.length ? lightboxPool : displayGalleryImages;
-    const newIdx = (lightboxIdx + dir + pool.length) % pool.length;
-    setLightboxIdx(newIdx);
-    setLightboxImg(pool[newIdx]);
-  };
+  const waMessage = `Namaste Himalayan Sync! I am inquiring about ${title} ($${price} USD). Please send departure and availability details.`;
+  const waUrl = `https://wa.me/9779808775138?text=${encodeURIComponent(waMessage)}`;
 
-  // Keyboard nav for lightbox
-  useEffect(() => {
-    if (!lightboxImg) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "ArrowRight") navigateLightbox(1);
-      else if (e.key === "ArrowLeft") navigateLightbox(-1);
-      else if (e.key === "Escape") setLightboxImg(null);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lightboxImg, lightboxIdx, lightboxPool.length]);
-
-
-  const fadeUp = {
-    initial: { opacity: 0, y: 30 } as const,
-    whileInView: { opacity: 1, y: 0 } as const,
-    viewport: { once: true } as const,
-    transition: { duration: 0.6 } as const,
-  };
-
-  // Use detail data (EBC) or generate generic content; check for DB itinerary
-  const dbItinerary = (adventure as any)?.itinerary;
-  const hasDbItinerary = Array.isArray(dbItinerary) && dbItinerary.length > 0;
-
-  const overview = detail?.overview || description;
-  const highlights = detail?.highlights || [
-    `Reach a maximum altitude of ${maxAltitude}`,
-    `${durationDays}-day expertly guided adventure`,
-    `Experience the beauty of the ${region} region`,
-    "TAAN & NMA certified local guides",
-    "All permits and accommodation included",
-    "Small group sizes for personal experience",
-  ];
-  const itinerary = hasDbItinerary ? dbItinerary : (detail?.itinerary || null);
-  const included = detail?.included || [
-    "Airport transfers in Kathmandu",
-    "Hotel accommodation in Kathmandu",
-    "All meals during the trek",
-    "Experienced English-speaking guide",
-    "Porter service",
-    "All necessary permits",
-    "Lodge/teahouse accommodation",
-    "First aid medical kit",
-    "Trek completion certificate",
-  ];
-  const excluded = detail?.excluded || [
-    "International airfare",
-    "Nepal visa fee",
-    "Travel & rescue insurance",
-    "Personal expenses and tips",
-    "Alcoholic beverages",
-    "Hot showers and device charging",
-  ];
-  const faqs = detail?.faqs || [
-    { q: `How difficult is the ${title}?`, a: `This trek is rated as ${difficulty}. Our experienced guides will ensure your safety and comfort throughout the journey. We recommend basic fitness preparation before the trek.` },
-    { q: "What is the best time for this trek?", a: `The best seasons are ${bestSeason}. Contact us for specific month recommendations based on your preferences.` },
-    { q: "Do I need prior trekking experience?", a: "Prior experience is helpful but not mandatory. We recommend regular exercise for 2-3 months before the trek." },
-    { q: "What about altitude sickness?", a: "Our guides are trained in altitude sickness prevention and management. We follow a careful ascent profile with rest days." },
-  ];
-  const pricing = detail?.pricing || [
-    { label: "Solo Trekker", price: Math.round(price * 1.25), note: "Private guide included", popular: false },
-    { label: "2–4 People", price: price, note: "Most popular choice", popular: true },
-    { label: "5–8 People", price: Math.round(price * 0.87), note: "Group discount applied", popular: false },
-    { label: "9+ People", price: Math.round(price * 0.73), note: "Best value for large groups", popular: false },
-  ];
-  const reviews = detail?.reviews || Math.floor(rating * 20);
-  const groupSize = detail?.groupSize || "2–12 People";
-  const subtitle = detail?.subtitle || description.slice(0, 120);
-
-  // ─── Sample fixed departures (next 4 months) ───
-  const fixedDepartures = (() => {
-    const out: { date: string; status: "Open" | "Filling Fast" | "Limited"; price: number }[] = [];
-    const today = new Date();
-    for (let i = 1; i <= 4; i++) {
-      const d = new Date(today.getFullYear(), today.getMonth() + i, 5);
-      const status = i === 2 ? "Filling Fast" : i === 4 ? "Limited" : "Open";
-      out.push({
-        date: d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }),
-        status,
-        price,
-      });
-    }
-    return out;
-  })();
-
-  const submitCustomize = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!customStartDate) {
-      toast.error("Please pick a desired start date");
-      return;
-    }
-    setCustomSubmitting(true);
-    try {
-      // Best-effort log to admin inquiry table; falls back to local toast if table absent
-      await supabase
-        .from("custom_trip_inquiries" as any)
-        .insert({
-          trip_slug: slug,
-          trip_title: title,
-          start_date: customStartDate,
-          group_size: customGroupSize,
-          tier: customTier,
-          notes: customNotes,
-          status: "new",
-        } as any);
-    } catch {
-      // Silent — premium request still surfaced via toast
-    }
-    toast.success("Custom request received — our team will reply within 24 hours.");
-    setCustomizeOpen(false);
-    setCustomStartDate("");
-    setCustomGroupSize(2);
-    setCustomTier("Standard");
-    setCustomNotes("");
-    setCustomSubmitting(false);
-  };
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-slate-50">
+        <Navbar />
+        <div className="flex items-center justify-center min-h-[70vh]">
+          <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+        </div>
+        <Footer />
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans">
       <Navbar />
 
-      {/* ═══════════════════ HERO — Premium 5-photo grid ═══════════════════ */}
-      <section className="bg-background pt-6 md:pt-10">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <button
-            onClick={() => navigate("/treks")}
-            className="inline-flex items-center gap-2 font-body text-sm text-muted-foreground hover:text-accent transition-colors mb-4"
-          >
-            <ArrowLeft className="h-4 w-4" /> Back to All Treks
-          </button>
+      {/* ═══════════════════ 1. TOP 5-PHOTO GRID ═══════════════════ */}
+      <section className="bg-white border-b border-slate-200 pt-6 pb-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-2 text-xs font-medium text-slate-500 mb-4">
+            <Link to="/" className="hover:text-blue-600 transition-colors">Home</Link>
+            <span>/</span>
+            <Link to="/treks" className="hover:text-blue-600 transition-colors">Treks</Link>
+            <span>/</span>
+            <span className="text-slate-900 font-semibold truncate">{title}</span>
+          </div>
 
-          <HeroPhotoGrid
-            images={heroSlots}
-            alt={title}
-            onOpen={(i) => openLightbox(i)}
-            onSeeAll={() => openLightbox(0)}
-          />
-
-          {/* Title + meta block under grid */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="mt-8 md:mt-10"
-          >
-            <div className="flex flex-wrap items-center gap-3 mb-4">
-              <Badge className={`${difficultyColor[difficulty] || difficultyColor.Moderate} font-body text-xs font-medium border px-4 py-1.5`}>
-                {difficulty}
-              </Badge>
-              <div className="flex items-center gap-1.5 bg-primary/5 border border-border rounded-full px-3 py-1.5">
-                <Star className="h-3.5 w-3.5 text-accent fill-accent" />
-                <span className="text-foreground text-sm font-body font-semibold">{rating}</span>
-                <span className="text-muted-foreground text-xs font-body">({reviews} reviews)</span>
-              </div>
-              {region && (
-                <div className="flex items-center gap-1.5 text-muted-foreground text-xs font-body">
-                  <MapPin className="h-3.5 w-3.5" /> {region}
-                </div>
-              )}
-            </div>
-
-            <h1 className="font-display text-4xl sm:text-5xl md:text-6xl font-bold text-foreground mb-3 leading-[1.02]">
-              {title}{durationDays ? ` — ${durationDays} Days` : ""}
-            </h1>
-
-            {/* TripAdvisor trust row */}
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-4">
-              <div className="flex items-center gap-0.5" aria-label={`${rating} out of 5 stars`}>
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <Star key={i} className={`h-4 w-4 ${i < Math.round(rating) ? "text-[#00AA6C] fill-[#00AA6C]" : "text-muted-foreground/30"}`} />
-                ))}
-              </div>
-              <span className="font-body text-sm text-foreground/80">
-                <span className="font-semibold">{reviews}</span> reviews on{" "}
-                <span className="text-[#00AA6C] font-semibold">TripAdvisor</span>
-              </span>
-              <span className="hidden sm:inline text-muted-foreground/40">|</span>
-              <span className="font-body text-sm text-foreground/80">
-                Recommended by <span className="font-semibold text-accent">99%</span> of travelers
-              </span>
-            </div>
-
-            {maxAltitude && (
-              <p className="font-display text-lg md:text-xl text-accent font-semibold mb-2">{maxAltitude}</p>
-            )}
-            <p className="font-body text-base md:text-lg text-muted-foreground max-w-3xl mb-5">
-              {subtitle}
-            </p>
-            <Badge className="bg-accent text-accent-foreground font-body text-sm font-bold px-5 py-2 mb-6">
-              From ${price} USD
+          <div className="flex flex-wrap items-center gap-3 mb-3">
+            <Badge className="bg-blue-100 text-blue-800 border-blue-200 text-xs font-semibold px-3 py-1">
+              {difficulty}
             </Badge>
+            <Badge className="bg-amber-100 text-amber-900 border-amber-300 text-xs font-semibold px-3 py-1 flex items-center gap-1">
+              <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
+              {rating} / 5.0 (127 Reviews)
+            </Badge>
+            <span className="text-xs text-slate-500 flex items-center gap-1">
+              <MapPin className="h-3.5 w-3.5 text-blue-600" /> {region}
+            </span>
+          </div>
 
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-slate-900 tracking-tight mb-3">
+            {title}
+          </h1>
+          <p className="text-slate-600 text-base md:text-lg max-w-4xl leading-relaxed mb-6">
+            {packageDoc?.metaDesc || adventure?.description}
+          </p>
 
-            <div className="flex flex-wrap items-center gap-4">
-              <Button
-                onClick={handleBookNow}
-                className="bg-accent text-accent-foreground hover:bg-accent/90 font-body text-base px-9 py-6 rounded-full shadow-elevated hover:shadow-xl transition-all hover:scale-[1.03] group"
-              >
-                Book Now — From ${price}
-                <motion.span
-                  className="inline-block ml-1"
-                  animate={{ x: [0, 4, 0] }}
-                  transition={{ repeat: Infinity, duration: 1.5, ease: "easeInOut" }}
-                >
-                  →
-                </motion.span>
-              </Button>
-              <a
-                href={waUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 bg-[#25D366] text-primary-foreground font-body text-sm px-7 py-4 rounded-full hover:bg-[#20bd5a] transition-colors shadow-lg"
-              >
-                <Phone className="h-4 w-4" /> WhatsApp Us
-              </a>
-            </div>
-          </motion.div>
+          {/* Top 5-Photo Grid (1 large on left, 4 stacked on right with See All Photos badge) */}
+          <TrekHeroGallery
+            images={heroSlots}
+            secondaryImages={galleryUrls}
+            onPhotoClick={openLightbox}
+            onViewAllPhotos={() => openLightbox(0)}
+          />
         </div>
       </section>
 
-
-      {/* ═══════════════════ QUICK FACTS ═══════════════════ */}
-      <section className="bg-background py-10 md:py-14">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-muted/40 border border-border rounded-2xl p-6 md:p-8 shadow-sm">
-            <div className="flex items-center gap-2 mb-6">
-              <Sparkles className="h-4 w-4 text-accent" />
-              <p className="font-body text-xs uppercase tracking-[0.3em] text-accent font-semibold">Trip Quick Facts</p>
-            </div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-6">
-              {[
-                { icon: MapPin, label: "Country", value: region || "Nepal" },
-                { icon: Clock, label: "Duration", value: durationDays ? `${durationDays} Days` : "—" },
-                { icon: TrendingUp, label: "Difficulty", value: difficulty },
-                { icon: Footprints, label: "Activity", value: (adventure as any)?.category || "Trekking / Hiking" },
-                { icon: Mountain, label: "Max. Altitude", value: maxAltitude || "—" },
-                { icon: Calendar, label: "Best Season", value: bestSeason || "Mar–May, Sep–Nov" },
-                { icon: Home, label: "Accommodation", value: (adventure as any)?.accommodation || "Hotel + Teahouse" },
-                { icon: Check, label: "Meals", value: (adventure as any)?.meals_included || "All meals on trek" },
-                { icon: MapIcon, label: "Start / End", value: `${detail?.startPoint || "Kathmandu"} → ${detail?.endPoint || "Kathmandu"}` },
-              ].map(({ icon: Icon, label, value }) => (
-                <div key={label} className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-accent/10 border border-accent/20 flex items-center justify-center shrink-0">
-                    <Icon className="h-4 w-4 text-accent" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="font-body text-[10px] uppercase tracking-[0.2em] text-muted-foreground mb-0.5">{label}</p>
-                    <p className="font-body text-sm font-semibold text-foreground break-words">{value}</p>
-                  </div>
+      {/* ═══════════════════ 2. ICON CIRCLE BADGES BAR ═══════════════════ */}
+      <section className="bg-white border-b border-slate-200 py-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-4">
+            {[
+              { icon: MapPin, label: "Country", value: "Nepal" },
+              { icon: Clock, label: "Duration", value: `${durationDays} Days` },
+              { icon: Footprints, label: "Activity", value: "Trekking" },
+              { icon: Mountain, label: "Max Altitude", value: maxAltitude },
+              { icon: Home, label: "Accommodation", value: "Teahouse & Lodge" },
+              { icon: Utensils, label: "Meals", value: "All Included" },
+              { icon: Calendar, label: "Best Season", value: "Mar–May / Sep–Nov" },
+              { icon: TrendingUp, label: "Difficulty", value: difficulty },
+            ].map(({ icon: Icon, label, value }) => (
+              <div key={label} className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-center transition-all hover:border-blue-300">
+                <div className="w-9 h-9 rounded-full bg-blue-100 flex items-center justify-center mx-auto mb-2 text-blue-600">
+                  <Icon className="h-4 w-4" />
                 </div>
-              ))}
-            </div>
+                <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-0.5">{label}</p>
+                <p className="text-xs font-bold text-slate-900 truncate">{value}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-
-      {/* ═══════════════════ ADVENTURE GALLERY ═══════════════════ */}
-      {adventure && (
-        <AdventureGallerySection
-          adventureId={adventure.id}
-          initialItems={galleryItems as any}
-        />
-      )}
-
-      {/* ═══════════════════ STICKY TABS ═══════════════════ */}
-      <nav className="sticky top-0 z-40 bg-background/95 backdrop-blur-sm border-b border-border">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-1 overflow-x-auto whitespace-nowrap scrollbar-none snap-x py-3 w-full -mx-1 px-1">
+      {/* ═══════════════════ STICKY SUBNAV BAR ═══════════════════ */}
+      <nav className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-2 overflow-x-auto py-3 scrollbar-none whitespace-nowrap">
             {[
-              { id: "overview", label: "Overview", icon: Home },
-              { id: "gallery", label: "Gallery", icon: Mountain },
-              { id: "availability", label: "Availability", icon: CalendarDays },
-              { id: "inclusions", label: "Includes", icon: Check },
-              ...(itinerary ? [{ id: "itinerary", label: "Itinerary", icon: Footprints }] : []),
-              { id: "equipment", label: "Equipment", icon: Package },
-              { id: "trip-map", label: "Trip Map", icon: MapIcon },
-              { id: "faqs", label: "FAQs", icon: HelpCircle },
-              { id: "reviews", label: "Reviews", icon: Star },
+              { id: "overview", label: "Overview", icon: BookOpen },
+              { id: "why-choose", label: "Why Choose", icon: Sparkles },
+              { id: "highlights", label: "Key Highlights", icon: Sunrise },
+              { id: "season", label: "Best Season", icon: Calendar },
+              { id: "audience", label: "Who It's For", icon: Users },
+              { id: "day-summary", label: "Day Summary", icon: Compass },
+              { id: "inclusions", label: "Includes & Excludes", icon: CheckCircle2 },
+              { id: "logistics", label: "Logistics & Safety", icon: Shield },
+              { id: "itinerary", label: "Detailed Itinerary", icon: Footprints },
+              { id: "packing", label: "Packing List", icon: Package },
+              { id: "cost-price", label: "Cost & Pricing", icon: DollarSign },
+              { id: "faqs", label: "FAQs (20)", icon: HelpCircle },
+              { id: "similar-treks", label: "Similar Treks Matrix", icon: Layers },
             ].map(({ id, label, icon: Icon }) => (
               <a
                 key={id}
                 href={`#${id}`}
-                className="snap-start shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-full font-body text-sm text-muted-foreground hover:text-primary hover:bg-primary/5 transition-colors whitespace-nowrap"
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold text-slate-600 hover:text-blue-600 hover:bg-blue-50 transition-colors"
               >
-                <Icon className="h-3.5 w-3.5" />
+                <Icon className="h-3.5 w-3.5 text-blue-600" />
                 {label}
               </a>
             ))}
@@ -727,785 +606,961 @@ const TrekDetail = () => {
         </div>
       </nav>
 
-      {/* ═══════════════════ MAIN CONTENT + SIDEBAR ═══════════════════ */}
-      <section className="py-20 lg:py-28">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-16 w-full max-w-full">
+      {/* ═══════════════════ MAIN CONTENT BODY WITH RIGHT STICKY SIDEBAR ═══════════════════ */}
+      <section className="py-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
-            {/* ────── LEFT COLUMN ────── */}
-            <div className="lg:col-span-2 space-y-24">
+            {/* ────── LEFT 2 COLUMNS (RESTRUCTURED EXACT SEQUENCE) ────── */}
+            <div className="lg:col-span-2 space-y-10">
 
-              {/* OVERVIEW */}
-              <motion.div {...fadeUp} id="overview">
-                <p className="font-body text-xs uppercase tracking-[0.3em] text-accent font-semibold mb-3">Overview</p>
-                <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-6">About This Trek</h2>
-                <div className="font-body text-lg text-muted-foreground leading-relaxed space-y-4">
-                  {overview.split("\n\n").map((p, i) => (
-                    <p key={i}>{p}</p>
+              {/* 3. TREK OVERVIEW / INTRODUCTION BLOCK */}
+              <div id="overview" className="bg-white rounded-2xl border border-slate-200/80 p-6 md:p-8 shadow-sm">
+                <span className="bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-4 inline-block">
+                  TREK OVERVIEW
+                </span>
+                <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900 mb-4">
+                  {title}
+                </h2>
+                <div className="space-y-4 text-slate-600 leading-relaxed text-base">
+                  {effectiveOverviewParagraphs.map((para, idx) => (
+                    <p key={idx}>{para}</p>
                   ))}
                 </div>
+              </div>
 
-                {/* Highlights */}
-                <div className="mt-10 bg-primary/5 rounded-2xl p-8">
-                  <h3 className="font-display text-xl font-semibold text-foreground mb-5 flex items-center gap-2">
-                    <Sunrise className="h-5 w-5 text-accent" /> Trek Highlights
-                  </h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {highlights.map((h) => (
-                      <div key={h} className="flex items-start gap-3">
-                        <Check className="h-4 w-4 text-accent mt-0.5 shrink-0" />
-                        <span className="font-body text-sm text-foreground/80">{h}</span>
-                      </div>
-                    ))}
-                  </div>
+              {/* 4. WHY CHOOSE THIS TREK */}
+              <div id="why-choose" className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm">
+                <span className="bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-4 inline-block">
+                  Expedition Rationale
+                </span>
+                <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900 mb-4">
+                  {sections.whyChooseTitle}
+                </h2>
+                <div className="prose prose-slate max-w-none text-slate-700 text-base leading-relaxed whitespace-pre-line">
+                  {sections.whyChooseText}
                 </div>
-              </motion.div>
+              </div>
 
-              {/* AVAILABILITY + CUSTOMIZE TRIP */}
-              <motion.div {...fadeUp} id="availability">
-                <p className="font-body text-xs uppercase tracking-[0.3em] text-accent font-semibold mb-3">Departures</p>
-                <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-6">Availability</h2>
-                <p className="font-body text-muted-foreground mb-8">
-                  Join one of our upcoming fixed group departures, or design your own dates with our trip planners.
+              {/* 4. KEY HIGHLIGHTS */}
+              <div id="highlights" className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm">
+                <div className="flex items-center gap-2 mb-4">
+                  <span className="bg-amber-100 text-amber-900 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+                    Unmissable Moments
+                  </span>
+                </div>
+                <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900 mb-6 flex items-center gap-2">
+                  <Sunrise className="h-7 w-7 text-amber-500" /> Key Highlights
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {sections.highlights.map((h, i) => (
+                    <div key={i} className="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                      <div className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                        <Check className="h-3.5 w-3.5" />
+                      </div>
+                      <span className="text-sm font-semibold text-slate-800 leading-snug">{h}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* 5. BEST SEASON FOR THIS TREK */}
+              <div id="season" className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm">
+                <span className="bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-4 inline-block">
+                  Weather & Window
+                </span>
+                <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900 mb-3">
+                  {sections.bestSeason.title}
+                </h2>
+                <p className="text-slate-600 text-sm leading-relaxed mb-6">
+                  {sections.bestSeason.summary}
                 </p>
 
-                <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-                  {/* Fixed departures table */}
-                   <div className="lg:col-span-3 bg-card border border-border rounded-2xl overflow-hidden w-full max-w-full">
-                    <div className="px-6 py-4 border-b border-border bg-primary/5">
-                      <h3 className="font-display text-lg font-semibold text-foreground flex items-center gap-2">
-                        <CalendarDays className="h-4 w-4 text-primary" /> Fixed Group Departures
-                      </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+                  <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="font-bold text-emerald-900 text-sm">Spring (Best Season)</span>
+                      <Badge className="bg-emerald-600 text-white text-[10px]">Prime Choice</Badge>
                     </div>
-                    <ul className="divide-y divide-border overflow-x-auto">
-                      {fixedDepartures.map((dep) => (
-                         <li key={dep.date} className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-4 break-words">
-                          <div>
-                            <p className="font-body text-sm font-semibold text-foreground">{dep.date}</p>
-                            <p className="font-body text-xs text-muted-foreground mt-0.5">
-                              {durationDays}-day departure · Guaranteed with 2+ trekkers
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-3 shrink-0">
-                            <Badge
-                              className={`font-body text-[10px] font-semibold border px-2.5 py-0.5 ${
-                                dep.status === "Open"
-                                  ? "bg-green-500/10 text-green-700 border-green-200"
-                                  : dep.status === "Filling Fast"
-                                  ? "bg-yellow-500/10 text-yellow-700 border-yellow-200"
-                                  : "bg-red-500/10 text-red-700 border-red-200"
-                              }`}
-                            >
-                              {dep.status}
-                            </Badge>
-                            <span className="font-display text-sm font-semibold text-foreground">${dep.price}</span>
-                            <Button size="sm" variant="outline" onClick={handleBookNow}>Book</Button>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
+                    <p className="text-xs text-slate-700 leading-relaxed">{sections.bestSeason.spring}</p>
                   </div>
-
-                  {/* Customize Trip callout */}
-                  <div className="lg:col-span-2">
-                    <div className="h-full rounded-2xl border border-accent/30 bg-gradient-to-br from-accent/10 via-primary/5 to-transparent p-6 flex flex-col">
-                      <div className="flex items-start gap-3 mb-3">
-                        <div className="w-10 h-10 rounded-full bg-accent/15 flex items-center justify-center shrink-0">
-                          <Sparkles className="h-5 w-5 text-accent" />
-                        </div>
-                        <div>
-                          <h3 className="font-display text-lg font-semibold text-foreground leading-tight">
-                            Can't find your dates?
-                          </h3>
-                          <p className="font-body text-xs uppercase tracking-[0.2em] text-accent font-semibold mt-1">
-                            Customize this trip
-                          </p>
-                        </div>
-                      </div>
-                      <p className="font-body text-sm text-muted-foreground mb-5">
-                        Choose any start date, group size and travel tier — we'll send a tailored itinerary within 24 hours.
-                      </p>
-
-                      {!customizeOpen ? (
-                        <Button
-                          onClick={() => setCustomizeOpen(true)}
-                          className="mt-auto bg-accent text-accent-foreground hover:bg-accent/90"
-                        >
-                          Customize this trip
-                        </Button>
-                      ) : (
-                        <form onSubmit={submitCustomize} className="space-y-4 mt-auto">
-                          <div>
-                            <Label htmlFor="cust-date" className="font-body text-xs font-semibold">Desired start date</Label>
-                            <Input
-                              id="cust-date"
-                              type="date"
-                              value={customStartDate}
-                              onChange={(e) => setCustomStartDate(e.target.value)}
-                              min={new Date().toISOString().split("T")[0]}
-                              className="mt-1"
-                              required
-                            />
-                          </div>
-                          <div>
-                            <Label htmlFor="cust-size" className="font-body text-xs font-semibold">Group size</Label>
-                            <div className="flex items-center gap-2 mt-1">
-                              <Button
-                                type="button" size="sm" variant="outline"
-                                onClick={() => setCustomGroupSize((n) => Math.max(1, n - 1))}
-                              >−</Button>
-                              <Input
-                                id="cust-size"
-                                type="number"
-                                min={1} max={30}
-                                value={customGroupSize}
-                                onChange={(e) => setCustomGroupSize(Math.max(1, parseInt(e.target.value || "1", 10)))}
-                                className="w-20 text-center"
-                              />
-                              <Button
-                                type="button" size="sm" variant="outline"
-                                onClick={() => setCustomGroupSize((n) => Math.min(30, n + 1))}
-                              >+</Button>
-                              <span className="font-body text-xs text-muted-foreground ml-1">trekkers</span>
-                            </div>
-                          </div>
-                          <div>
-                            <Label className="font-body text-xs font-semibold">Travel tier</Label>
-                            <RadioGroup
-                              value={customTier}
-                              onValueChange={(v) => setCustomTier(v as typeof customTier)}
-                              className="grid grid-cols-3 gap-2 mt-1"
-                            >
-                              {(["Standard", "Medium", "Luxury"] as const).map((tier) => (
-                                <label
-                                  key={tier}
-                                  htmlFor={`tier-${tier}`}
-                                  className={`flex items-center justify-center gap-1.5 rounded-md border px-2 py-2 text-xs font-body cursor-pointer transition-colors ${
-                                    customTier === tier
-                                      ? "border-accent bg-accent/10 text-foreground font-semibold"
-                                      : "border-border text-muted-foreground hover:border-accent/40"
-                                  }`}
-                                >
-                                  <RadioGroupItem id={`tier-${tier}`} value={tier} className="sr-only" />
-                                  {tier}
-                                </label>
-                              ))}
-                            </RadioGroup>
-                          </div>
-                          <div>
-                            <Label htmlFor="cust-notes" className="font-body text-xs font-semibold">Custom notes</Label>
-                            <Textarea
-                              id="cust-notes"
-                              rows={3}
-                              value={customNotes}
-                              onChange={(e) => setCustomNotes(e.target.value)}
-                              placeholder="Side trips, dietary needs, fitness level, mobility, special occasions…"
-                              className="mt-1 resize-none"
-                              maxLength={1000}
-                            />
-                          </div>
-                          <div className="flex gap-2">
-                            <Button
-                              type="submit" disabled={customSubmitting}
-                              className="flex-1 bg-accent text-accent-foreground hover:bg-accent/90"
-                            >
-                              {customSubmitting ? (<><Loader2 className="h-4 w-4 mr-2 animate-spin" />Sending…</>) : "Request customized itinerary"}
-                            </Button>
-                            <Button type="button" variant="ghost" onClick={() => setCustomizeOpen(false)}>Cancel</Button>
-                          </div>
-                        </form>
-                      )}
+                  <div className="p-4 rounded-xl bg-sky-50/70 border border-sky-200">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="font-bold text-sky-900 text-sm">Autumn (Best Season)</span>
+                      <Badge className="bg-sky-600 text-white text-[10px]">Sharpest Skies</Badge>
                     </div>
+                    <p className="text-xs text-slate-700 leading-relaxed">{sections.bestSeason.autumn}</p>
+                  </div>
+                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                    <span className="font-bold text-slate-900 text-sm block mb-1">Winter</span>
+                    <p className="text-xs text-slate-600 leading-relaxed">{sections.bestSeason.winter}</p>
+                  </div>
+                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                    <span className="font-bold text-slate-900 text-sm block mb-1">Monsoon / Summer</span>
+                    <p className="text-xs text-slate-600 leading-relaxed">{sections.bestSeason.monsoon}</p>
                   </div>
                 </div>
-              </motion.div>
 
-              {/* DAY-BY-DAY ITINERARY */}
-              {itinerary && (
-                <motion.div {...fadeUp} id="itinerary">
-                  <p className="font-body text-xs uppercase tracking-[0.3em] text-accent font-semibold mb-3">Day-by-Day</p>
-                  <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-4">Detailed Itinerary</h2>
-                  <p className="font-body text-muted-foreground mb-10">
-                    {durationDays} carefully planned days with built-in acclimatization. Every detail considered for your safety and enjoyment.
+                <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 flex items-center gap-3">
+                  <Calendar className="h-5 w-5 text-amber-600 shrink-0" />
+                  <p className="text-xs font-bold text-amber-900">
+                    {sections.bestSeason.bestMonths}
                   </p>
-                  <div className="space-y-0">
-                    {itinerary.map((day, i) => (
-                      <motion.div
-                        key={day.day}
-                        initial={{ opacity: 0, x: -20 }}
-                        whileInView={{ opacity: 1, x: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ delay: i * 0.02, duration: 0.4 }}
-                        className="relative pl-12 pb-8 ml-5 border-l-2 border-dashed border-border/70 last:border-l-0 last:pb-0 group"
-                      >
-                        <div className={`absolute left-0 top-0 -translate-x-1/2 w-10 h-10 rounded-full flex items-center justify-center shadow-sm ring-4 ring-background transition-colors ${
-                          day.highlight.includes("🏔️") || day.highlight.includes("🌅")
-                            ? "bg-accent"
-                            : "bg-primary"
-                        }`}>
-                          <span className="font-body text-xs font-bold text-primary-foreground">{day.day}</span>
-                        </div>
-
-                        <div className="bg-card rounded-xl p-6 shadow-card ml-2 group-hover:shadow-elevated transition-shadow duration-300">
-                          <div className="flex flex-wrap items-center gap-2 mb-3">
-                            <h3 className="font-display text-lg font-semibold text-foreground">{day.title}</h3>
-                            {(day.highlight.includes("🏔️") || day.highlight.includes("🌅")) && (
-                              <Badge className="bg-accent/10 text-accent border-accent/20 font-body text-[10px] font-semibold border px-2.5 py-0.5">
-                                {day.highlight}
-                              </Badge>
-                            )}
-                          </div>
-
-                          <p className="font-body text-sm text-muted-foreground leading-relaxed mb-4">{day.description}</p>
-
-                          <div className="flex flex-wrap gap-4 pt-3 border-t border-border">
-                            <div className="flex items-center gap-1.5 text-muted-foreground">
-                              <MapPin className="h-3.5 w-3.5 text-primary" />
-                              <span className="font-body text-xs">{day.altitude}</span>
-                            </div>
-                            {day.walkHours !== "–" && (
-                              <div className="flex items-center gap-1.5 text-muted-foreground">
-                                <Footprints className="h-3.5 w-3.5 text-primary" />
-                                <span className="font-body text-xs">{day.walkHours} walking</span>
-                              </div>
-                            )}
-                            {day.accommodation !== "–" && (
-                              <div className="flex items-center gap-1.5 text-muted-foreground">
-                                <Home className="h-3.5 w-3.5 text-primary" />
-                                <span className="font-body text-xs">{day.accommodation}</span>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </motion.div>
-                    ))}
-                  </div>
-                </motion.div>
-              )}
-
-              {/* GALLERY */}
-              <motion.div {...fadeUp} id="gallery">
-                <p className="font-body text-xs uppercase tracking-[0.3em] text-accent font-semibold mb-3">Gallery</p>
-                <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-8">Trek Gallery</h2>
-
-                {/* Video section */}
-                {dbVideoItems.length > 0 && (
-                  <div className="mb-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {dbVideoItems.map((vid) => {
-                      const thumb = vid.video_url ? getVideoThumbnail(vid.video_url) : null;
-                      return (
-                        <div
-                          key={vid.id}
-                          className="relative rounded-xl overflow-hidden cursor-pointer group aspect-video bg-muted"
-                          onClick={() => vid.video_url && setVideoModal(getVideoEmbedUrl(vid.video_url))}
-                        >
-                          {thumb ? (
-                            <img src={thumb} alt={vid.caption || "Video"} className="w-full h-full object-cover" />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center bg-muted">
-                              <Play className="h-8 w-8 text-muted-foreground" />
-                            </div>
-                          )}
-                          <div className="absolute inset-0 flex items-center justify-center bg-foreground/30 group-hover:bg-foreground/50 transition-colors">
-                            <div className="w-14 h-14 rounded-full bg-accent flex items-center justify-center">
-                              <Play className="h-6 w-6 text-accent-foreground fill-accent-foreground" />
-                            </div>
-                          </div>
-                          {vid.caption && (
-                            <p className="absolute bottom-2 left-2 right-2 text-xs text-primary-foreground font-body truncate">{vid.caption}</p>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                <div className="grid grid-cols-3 gap-3 md:gap-4">
-                  {displayGalleryImages.map((img, i) => (
-                    <motion.div
-                      key={i}
-                      className={`overflow-hidden rounded-xl cursor-pointer ${
-                        i === 0 ? "col-span-2 row-span-2" : ""
-                      }`}
-                      whileHover={{ scale: 1.02 }}
-                      transition={{ duration: 0.3 }}
-                      onClick={() => openLightbox(i)}
-                    >
-                      <img
-                        src={img}
-                        alt={`${title} gallery ${i + 1}`}
-                        className={`w-full object-cover transition-transform duration-500 hover:scale-110 ${
-                          i === 0 ? "h-72 sm:h-80 md:h-[420px]" : "h-32 sm:h-40 md:h-[200px]"
-                        }`}
-                        loading="lazy"
-                        width={800}
-                        height={600}
-                      />
-                    </motion.div>
-                  ))}
                 </div>
-              </motion.div>
+              </div>
 
-              {/* INCLUDED / EXCLUDED */}
-              <motion.div {...fadeUp} id="inclusions">
-                <p className="font-body text-xs uppercase tracking-[0.3em] text-accent font-semibold mb-3">What You Get</p>
-                <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-8">Included & Excluded</h2>
+              {/* 6. WHO THIS TREK IS FOR & 7. WHO SHOULD NOT DO THIS TREK */}
+              <div id="audience" className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm">
+                <span className="bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-4 inline-block">
+                  Suitability Assessment
+                </span>
+                <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900 mb-6">
+                  Trekker Suitability Guidelines
+                </h2>
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="bg-primary/5 rounded-2xl p-8 border border-primary/10">
-                    <h3 className="font-display text-xl font-semibold text-primary mb-6 flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-                        <Check className="h-4 w-4 text-primary" />
-                      </div>
-                      What's Included
+                  {/* Who This Trek Is For */}
+                  <div className="bg-emerald-50/50 border border-emerald-200 rounded-xl p-6">
+                    <h3 className="text-base font-bold text-emerald-950 mb-4 flex items-center gap-2">
+                      <CheckCircle2 className="h-5 w-5 text-emerald-600" /> Who This Trek Is For
                     </h3>
-                    <ul className="space-y-3.5">
-                      {included.map((item) => (
-                        <li key={item} className="flex items-start gap-3">
-                          <Check className="h-4 w-4 text-primary mt-0.5 shrink-0" />
-                          <span className="font-body text-sm text-foreground/80 leading-relaxed">{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div className="bg-amber-50 rounded-2xl p-8 border border-amber-200">
-                    <h3 className="font-display text-xl font-semibold text-amber-800 mb-6 flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-full bg-amber-100 flex items-center justify-center">
-                        <XIcon className="h-4 w-4 text-amber-700" />
-                      </div>
-                      Price Excludes
-                    </h3>
-                    <ul className="space-y-3.5">
-                      {excluded.map((item) => (
-                        <li key={item} className="flex items-start gap-3">
-                          <XIcon className="h-4 w-4 text-amber-700 mt-0.5 shrink-0" />
-                          <span className="font-body text-sm text-foreground/80 leading-relaxed">{item}</span>
+                    <ul className="space-y-3">
+                      {sections.whoThisIsFor.map((item, idx) => (
+                        <li key={idx} className="flex items-start gap-2.5 text-xs font-medium text-slate-800">
+                          <Check className="h-4 w-4 text-emerald-600 mt-0.5 shrink-0" />
+                          <span>{item}</span>
                         </li>
                       ))}
                     </ul>
                   </div>
 
+                  {/* Who Should Not Do This Trek */}
+                  <div className="bg-rose-50/50 border border-rose-200 rounded-xl p-6">
+                    <h3 className="text-base font-bold text-rose-950 mb-4 flex items-center gap-2">
+                      <AlertCircle className="h-5 w-5 text-rose-600" /> Who Should Not Do This Trek
+                    </h3>
+                    <ul className="space-y-3">
+                      {sections.whoShouldNot.map((item, idx) => (
+                        <li key={idx} className="flex items-start gap-2.5 text-xs font-medium text-slate-800">
+                          <XIcon className="h-4 w-4 text-rose-600 mt-0.5 shrink-0" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
-              </motion.div>
+              </div>
 
-              {/* Equipment — categorized checklist */}
-              <motion.div {...fadeUp} id="equipment">
-                <p className="font-body text-xs uppercase tracking-[0.3em] text-accent font-semibold mb-3">Packing List & Gear</p>
-                <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-6">Recommended Equipment</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  {[
-                    { group: "General", items: ["Duffel bag (80–90L)", "Daypack (30–35L)", "Trekking poles (adjustable)", "Headlamp + spare batteries", "Reusable water bottles (2L)", "Water purification tablets", "Personal first-aid kit"] },
-                    { group: "Upper Body", items: ["Down jacket (-15°C rated)", "Waterproof shell jacket", "Fleece / mid-layer", "Base-layer thermals (2)", "Sun hat + warm beanie", "Buff / neck gaiter", "Lightweight inner gloves + insulated outer gloves"] },
-                    { group: "Torso & Lower", items: ["Trekking trousers (2)", "Waterproof over-trousers", "Base-layer bottoms", "Quick-dry underwear", "Merino trekking socks (4–5 pairs)", "Sleeping bag (-10°C comfort)"] },
-                    { group: "Footwear & Accessories", items: ["Waterproof trekking boots (broken-in)", "Camp shoes / sandals", "Gaiters (season-dependent)", "UV-rated sunglasses", "SPF 50+ sunscreen & lip balm", "Toiletries & quick-dry towel"] },
-                  ].map((cat) => (
-                    <div key={cat.group} className="bg-card border border-border rounded-2xl p-5">
-                      <div className="flex items-center gap-2 mb-3 pb-3 border-b border-border">
-                        <Package className="h-4 w-4 text-accent" />
-                        <h3 className="font-display text-sm font-bold uppercase tracking-wider text-foreground">{cat.group}</h3>
+              {/* 8. DAY SUMMARY (SHORT OVERVIEW) */}
+              <div id="day-summary" className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm">
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <span className="bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-2 inline-block">
+                      Route Glance
+                    </span>
+                    <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900">
+                      Day Summary (Short Overview)
+                    </h2>
+                  </div>
+                  <a href="#itinerary" className="text-xs font-bold text-blue-600 hover:underline">
+                    View Full Day-by-Day →
+                  </a>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {effectiveDaySummaries.map((day) => (
+                    <div key={day.day} className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+                      <span className="w-7 h-7 rounded-full bg-blue-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">
+                        {day.day}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-bold text-slate-900 truncate">Day {day.day}: {day.title}</p>
+                        {day.altitude && <span className="text-[11px] text-slate-500 font-medium">{day.altitude}</span>}
                       </div>
-                      <ul className="space-y-2">
-                        {cat.items.map((it) => (
-                          <li key={it} className="flex items-start gap-2.5">
-                            <Check className="h-3.5 w-3.5 text-accent mt-1 shrink-0" />
-                            <span className="font-body text-sm text-foreground/85 leading-snug">{it}</span>
-                          </li>
-                        ))}
-                      </ul>
                     </div>
                   ))}
                 </div>
-                <p className="font-body text-xs text-muted-foreground mt-4">
-                  Full kit-list with brand recommendations is sent on confirmation. Rental available in Kathmandu.
-                </p>
-              </motion.div>
+              </div>
 
-              {/* Trip Map with elevation toggle */}
-              <motion.div {...fadeUp} id="trip-map">
-                <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
-                  <div>
-                    <p className="font-body text-xs uppercase tracking-[0.3em] text-accent font-semibold mb-3">Route Overview</p>
-                    <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground">Trip Map & Elevation</h2>
+              {/* 9. CORE SECTIONS SEQUENCE */}
+
+              {/* A. INCLUSIONS & EXCLUSIONS */}
+              <div id="inclusions" className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm">
+                <span className="bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-4 inline-block">
+                  Package Transparency
+                </span>
+                <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900 mb-6">
+                  What's Included & Excluded
+                </h2>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Included */}
+                  <div className="bg-emerald-50/50 border border-emerald-200 rounded-xl p-6">
+                    <h3 className="text-base font-bold text-emerald-900 mb-4 flex items-center gap-2">
+                      <CheckCircle2 className="h-5 w-5 text-emerald-600" /> What Is Included
+                    </h3>
+                    <ul className="space-y-3">
+                      {sections.inclusions.map((item, i) => (
+                        <li key={i} className="flex items-start gap-2 text-xs font-medium text-slate-800">
+                          <Check className="h-4 w-4 text-emerald-600 mt-0.5 shrink-0" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-                  <div className="inline-flex items-center bg-muted/60 border border-border rounded-full p-1">
-                    {(["m", "ft"] as const).map((u) => (
-                      <button
-                        key={u}
-                        type="button"
-                        onClick={() => setElevationUnit(u)}
-                        className={`px-4 py-1.5 rounded-full font-body text-xs font-semibold transition-colors ${
-                          elevationUnit === u
-                            ? "bg-accent text-accent-foreground shadow-sm"
-                            : "text-muted-foreground hover:text-foreground"
-                        }`}
-                        aria-pressed={elevationUnit === u}
-                      >
-                        {u === "m" ? "Meters" : "Feet"}
-                      </button>
+
+                  {/* Excluded */}
+                  <div className="bg-rose-50/50 border border-rose-200 rounded-xl p-6">
+                    <h3 className="text-base font-bold text-rose-900 mb-4 flex items-center gap-2">
+                      <XIcon className="h-5 w-5 text-rose-600" /> What Is Excluded
+                    </h3>
+                    <ul className="space-y-3">
+                      {sections.exclusions.map((item, i) => (
+                        <li key={i} className="flex items-start gap-2 text-xs font-medium text-slate-800">
+                          <XIcon className="h-4 w-4 text-rose-600 mt-0.5 shrink-0" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              {/* B. ACCOMMODATION, FOOD & TRANSPORT LOGISTICS */}
+              <div id="logistics" className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm space-y-8">
+                <div>
+                  <span className="bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-3 inline-block">
+                    Trail Living & Ground Logistics
+                  </span>
+                  <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900">
+                    Accommodation, Food & Transportation
+                  </h2>
+                </div>
+
+                {/* Accommodation Style */}
+                <div className="p-5 rounded-xl bg-slate-50 border border-slate-200">
+                  <h3 className="text-base font-bold text-slate-900 mb-2 flex items-center gap-2">
+                    <Home className="h-5 w-5 text-blue-600" /> {sections.accommodation.title}
+                  </h3>
+                  <p className="text-xs text-slate-600 leading-relaxed mb-4">
+                    {sections.accommodation.summary}
+                  </p>
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-700">
+                    {sections.accommodation.details.map((d, i) => (
+                      <li key={i} className="flex items-start gap-2">
+                        <span className="text-blue-600 font-bold">•</span>
+                        <span>{d}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* Food Information */}
+                <div className="p-5 rounded-xl bg-slate-50 border border-slate-200">
+                  <h3 className="text-base font-bold text-slate-900 mb-2 flex items-center gap-2">
+                    <Utensils className="h-5 w-5 text-blue-600" /> {sections.food.title}
+                  </h3>
+                  <p className="text-xs text-slate-600 leading-relaxed mb-4">
+                    {sections.food.summary}
+                  </p>
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-700">
+                    {sections.food.details.map((d, i) => (
+                      <li key={i} className="flex items-start gap-2">
+                        <span className="text-blue-600 font-bold">•</span>
+                        <span>{d}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* Transportation Details */}
+                <div className="p-5 rounded-xl bg-slate-50 border border-slate-200">
+                  <h3 className="text-base font-bold text-slate-900 mb-2 flex items-center gap-2">
+                    <Bus className="h-5 w-5 text-blue-600" /> {sections.transportation.title}
+                  </h3>
+                  <p className="text-xs text-slate-600 leading-relaxed mb-4">
+                    {sections.transportation.summary}
+                  </p>
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-700">
+                    {sections.transportation.details.map((d, i) => (
+                      <li key={i} className="flex items-start gap-2">
+                        <span className="text-blue-600 font-bold">•</span>
+                        <span>{d}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+
+              {/* C. SAFETY NOTES & BOOKING INFORMATION */}
+              <div className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm space-y-8">
+                {/* Safety Notes */}
+                <div>
+                  <span className="bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-3 inline-block">
+                    Health & High Altitude Protocol
+                  </span>
+                  <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900 mb-3 flex items-center gap-2">
+                    <ShieldAlert className="h-7 w-7 text-blue-600" /> {sections.safetyNotes.title}
+                  </h2>
+                  <p className="text-xs text-slate-600 leading-relaxed mb-4">
+                    {sections.safetyNotes.summary}
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-700">
+                    {sections.safetyNotes.details.map((item, i) => (
+                      <div key={i} className="flex items-start gap-2 p-3 rounded-lg bg-slate-50 border border-slate-200">
+                        <Shield className="h-4 w-4 text-blue-600 mt-0.5 shrink-0" />
+                        <span>{item}</span>
+                      </div>
                     ))}
                   </div>
                 </div>
-                <div className="rounded-2xl overflow-hidden border border-border bg-card aspect-[16/9] flex items-center justify-center">
-                  <div className="text-center px-6">
-                    <MapIcon className="h-12 w-12 text-accent mx-auto mb-3" />
-                    <p className="font-body text-sm text-muted-foreground max-w-md">
-                      Interactive route map with daily waypoints and acclimatisation stops.
-                      {maxAltitude && (
-                        <> Max elevation: <span className="font-semibold text-foreground">
-                          {elevationUnit === "m"
-                            ? maxAltitude
-                            : (() => {
-                                const n = parseInt(maxAltitude.replace(/[^0-9]/g, ""), 10);
-                                return n ? `${Math.round(n * 3.28084).toLocaleString()} ft` : maxAltitude;
-                              })()}
-                        </span>.</>
-                      )}
+
+                {/* Booking Information */}
+                <div className="pt-6 border-t border-slate-200">
+                  <span className="bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-3 inline-block">
+                    Reservation Process
+                  </span>
+                  <h3 className="text-xl md:text-2xl font-extrabold text-slate-900 mb-3 flex items-center gap-2">
+                    <BookOpen className="h-6 w-6 text-blue-600" /> {sections.bookingInfo.title}
+                  </h3>
+                  <p className="text-xs text-slate-600 leading-relaxed mb-4">
+                    {sections.bookingInfo.summary}
+                  </p>
+                  <ul className="space-y-2.5 text-xs text-slate-700">
+                    {sections.bookingInfo.details.map((item, i) => (
+                      <li key={i} className="flex items-start gap-2">
+                        <CheckCircle2 className="h-4 w-4 text-emerald-600 mt-0.5 shrink-0" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+
+              {/* D. DETAILED ITINERARY COMPONENT */}
+              <div id="itinerary" className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-100">
+                  <div>
+                    <span className="bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-2 inline-block">
+                      DAY-BY-DAY ROUTE
+                    </span>
+                    <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900">
+                      Detailed {effectiveItinerary.length}-Day Itinerary
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Step-by-step route overview with daily altitude gains, walking hours, and terrain profiles.
                     </p>
                   </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={expandAllDays}
+                      className="text-xs h-8 px-3 font-semibold text-slate-700 hover:text-blue-600 border-slate-200 hover:bg-blue-50/50"
+                    >
+                      Expand All
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={collapseAllDays}
+                      className="text-xs h-8 px-3 font-semibold text-slate-700 hover:text-blue-600 border-slate-200 hover:bg-blue-50/50"
+                    >
+                      Collapse All
+                    </Button>
+                  </div>
                 </div>
-              </motion.div>
 
+                <div className="space-y-3">
+                  {effectiveItinerary.map((day, idx) => {
+                    const isOpen = !!expandedDays[idx];
+                    const dayNum = day.dayNumber || idx + 1;
+                    return (
+                      <div
+                        key={idx}
+                        className={`border rounded-xl overflow-hidden transition-all duration-200 ${
+                          isOpen ? "border-blue-300 bg-slate-50/60 shadow-sm" : "border-slate-200 bg-white hover:border-slate-300"
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => toggleDay(idx)}
+                          className="w-full p-4 sm:p-5 flex items-center justify-between gap-3 text-left transition-colors"
+                          aria-expanded={isOpen}
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span className="w-8 h-8 rounded-full bg-blue-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0 shadow-sm">
+                              {dayNum}
+                            </span>
+                            <h3 className="text-sm sm:text-base font-bold text-slate-900 truncate">
+                              Day {dayNum}: {day.title}
+                            </h3>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            {day.altitude && (
+                              <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                                <Mountain className="h-3.5 w-3.5 text-blue-600" />
+                                <span>{day.altitude}</span>
+                              </span>
+                            )}
+                            {day.duration && (
+                              <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                                <Clock className="h-3.5 w-3.5 text-slate-500" />
+                                <span>{day.duration}</span>
+                              </span>
+                            )}
+                            <ChevronDown
+                              className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${
+                                isOpen ? "rotate-180 text-blue-600" : ""
+                              }`}
+                            />
+                          </div>
+                        </button>
+                        {isOpen && (
+                          <div className="p-5 pt-3 border-t border-slate-100 text-sm text-slate-600 leading-relaxed whitespace-pre-line bg-white/80">
+                            {(day.altitude || day.duration) && (
+                              <div className="sm:hidden flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-600 mb-3 pb-2.5 border-b border-slate-200">
+                                {day.altitude && (
+                                  <span className="inline-flex items-center gap-1 text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200">
+                                    <Mountain className="h-3 w-3 text-blue-600" /> {day.altitude}
+                                  </span>
+                                )}
+                                {day.duration && (
+                                  <span className="inline-flex items-center gap-1 text-slate-700 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200">
+                                    <Clock className="h-3 w-3 text-slate-500" /> {day.duration}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                            <p>{day.description}</p>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
 
-              {/* FAQs */}
-              <motion.div {...fadeUp} id="faqs">
-                <p className="font-body text-xs uppercase tracking-[0.3em] text-accent font-semibold mb-3">Common Questions</p>
-                <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-8">Frequently Asked Questions</h2>
+              {/* E. CLEAN PACKING LIST (NO CHECKLIST / NO EXPEDITION GEAR NOTES) */}
+              <div id="packing" className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm">
+                <div className="mb-6">
+                  <span className="bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-2 inline-block">
+                    Expedition Gear Guide
+                  </span>
+                  <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900">
+                    Recommended Packing List
+                  </h2>
+                  <p className="text-slate-600 text-sm mt-1">
+                    Essential gear, layering system, footwear, and health items curated by Himalayan Sync mountain guides.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {/* 1. Clothing (Layering System) */}
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-5 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center gap-2 mb-3 pb-2 border-b border-slate-200">
+                        <Layers className="h-4 w-4 text-blue-600" />
+                        <h3 className="font-bold text-sm text-slate-900 uppercase tracking-wide">
+                          Clothing (Layering System)
+                        </h3>
+                      </div>
+
+                      <div className="space-y-4 text-xs text-slate-700">
+                        <div>
+                          <h4 className="font-bold text-slate-900 text-xs mb-1.5 text-blue-700">Base Layer (Thermal)</h4>
+                          <ul className="space-y-1 pl-3 border-l-2 border-blue-200">
+                            <li>• 2 thermal tops (merino wool or synthetic)</li>
+                            <li>• 2 thermal bottoms</li>
+                            <li className="text-slate-500 italic">• No cotton</li>
+                          </ul>
+                        </div>
+
+                        <div>
+                          <h4 className="font-bold text-slate-900 text-xs mb-1.5 text-blue-700">Mid Layer</h4>
+                          <ul className="space-y-1 pl-3 border-l-2 border-blue-200">
+                            <li>• 1 fleece jacket (300 weight)</li>
+                            <li>• 1 down vest or light down jacket</li>
+                          </ul>
+                        </div>
+
+                        <div>
+                          <h4 className="font-bold text-slate-900 text-xs mb-1.5 text-blue-700">Outer Layer</h4>
+                          <ul className="space-y-1 pl-3 border-l-2 border-blue-200">
+                            <li>• 1 heavy down jacket (700+ fill power)</li>
+                            <li>• 1 waterproof/windproof jacket (Gore-Tex recommended)</li>
+                            <li>• 1 pair waterproof pants (full side zips ideal)</li>
+                          </ul>
+                        </div>
+
+                        <div>
+                          <h4 className="font-bold text-slate-900 text-xs mb-1.5 text-blue-700">Trekking Pants</h4>
+                          <ul className="space-y-1 pl-3 border-l-2 border-blue-200">
+                            <li>• 2 pairs quick-dry pants (convertible preferred)</li>
+                            <li>• 1 pair shorts (for lower elevations)</li>
+                            <li>• 1 pair casual pants for Kathmandu</li>
+                          </ul>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 2. Headwear & Handwear */}
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-5 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center gap-2 mb-3 pb-2 border-b border-slate-200">
+                        <Compass className="h-4 w-4 text-blue-600" />
+                        <h3 className="font-bold text-sm text-slate-900 uppercase tracking-wide">
+                          Headwear & Handwear
+                        </h3>
+                      </div>
+
+                      <div className="space-y-4 text-xs text-slate-700">
+                        <div>
+                          <h4 className="font-bold text-slate-900 text-xs mb-1.5 text-blue-700">Headwear</h4>
+                          <ul className="space-y-1 pl-3 border-l-2 border-blue-200">
+                            <li>• 1 woolen beanie (covers ears)</li>
+                            <li>• 1 wide-brim sun hat</li>
+                            <li>• 1 buff / neck gaiter</li>
+                          </ul>
+                        </div>
+
+                        <div>
+                          <h4 className="font-bold text-slate-900 text-xs mb-1.5 text-blue-700">Handwear</h4>
+                          <ul className="space-y-1 pl-3 border-l-2 border-blue-200">
+                            <li>• 1 pair light gloves</li>
+                            <li>• 1 pair heavy gloves (waterproof/windproof)</li>
+                          </ul>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 3. Footwear & Gear */}
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-5 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center gap-2 mb-3 pb-2 border-b border-slate-200">
+                        <Footprints className="h-4 w-4 text-blue-600" />
+                        <h3 className="font-bold text-sm text-slate-900 uppercase tracking-wide">
+                          Footwear & Gear
+                        </h3>
+                      </div>
+
+                      <div className="space-y-4 text-xs text-slate-700">
+                        <div>
+                          <h4 className="font-bold text-slate-900 text-xs mb-1.5 text-blue-700">Footwear</h4>
+                          <ul className="space-y-1 pl-3 border-l-2 border-blue-200">
+                            <li>• 1 pair trekking boots (waterproof, broken-in)</li>
+                            <li>• 1 pair camp shoes (sneakers)</li>
+                            <li>• 4-5 pairs trekking socks (wool, no cotton)</li>
+                            <li>• 1 pair gaiters (for snow/mud)</li>
+                          </ul>
+                        </div>
+
+                        <div>
+                          <h4 className="font-bold text-slate-900 text-xs mb-1.5 text-blue-700">Equipment</h4>
+                          <ul className="space-y-1 pl-3 border-l-2 border-blue-200">
+                            <li>• Sleeping bag (-15°C rating)</li>
+                            <li>• Sleeping bag liner (silk or thermal)</li>
+                            <li>• Daypack (35-45L)</li>
+                            <li>• Duffel bag (for porter)</li>
+                            <li>• Trekking poles (adjustable)</li>
+                            <li>• Headlamp (200+ lumens, spare batteries)</li>
+                            <li>• Water bottles (2 x 1L)</li>
+                            <li>• Water purification tablets/filter</li>
+                            <li>• Trekking map (provided)</li>
+                          </ul>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 4. Documents & Health */}
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-5 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center gap-2 mb-3 pb-2 border-b border-slate-200">
+                        <FileText className="h-4 w-4 text-blue-600" />
+                        <h3 className="font-bold text-sm text-slate-900 uppercase tracking-wide">
+                          Documents & Health
+                        </h3>
+                      </div>
+
+                      <div className="space-y-4 text-xs text-slate-700">
+                        <div>
+                          <h4 className="font-bold text-slate-900 text-xs mb-1.5 text-blue-700">Documents</h4>
+                          <ul className="space-y-1 pl-3 border-l-2 border-blue-200">
+                            <li>• Passport (6+ months validity)</li>
+                            <li>• Nepal visa</li>
+                            <li>• Travel insurance documents (helicopter cover)</li>
+                            <li>• 2 passport-sized photos</li>
+                            <li>• Emergency contact list</li>
+                            <li>• Flight tickets</li>
+                          </ul>
+                        </div>
+
+                        <div>
+                          <h4 className="font-bold text-slate-900 text-xs mb-1.5 text-blue-700">Health & Medicine</h4>
+                          <ul className="space-y-1 pl-3 border-l-2 border-blue-200">
+                            <li>• First aid kit (basic)</li>
+                            <li>• Diamox (altitude medication – consult doctor)</li>
+                            <li>• Ibuprofen / paracetamol</li>
+                            <li>• Imodium</li>
+                            <li>• Sunscreen (SPF 50+)</li>
+                            <li>• Lip balm (SPF 30+)</li>
+                            <li>• Hand sanitizer & wet wipes</li>
+                            <li>• Personal prescribed medications</li>
+                          </ul>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 5. Optional Items & Seasonal Adjustments */}
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-5 flex flex-col justify-between md:col-span-2 lg:col-span-2">
+                    <div>
+                      <div className="flex items-center gap-2 mb-3 pb-2 border-b border-slate-200">
+                        <Calendar className="h-4 w-4 text-blue-600" />
+                        <h3 className="font-bold text-sm text-slate-900 uppercase tracking-wide">
+                          Optional Items & Seasonal Adjustments
+                        </h3>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-slate-700">
+                        <div>
+                          <h4 className="font-bold text-slate-900 text-xs mb-1.5 text-blue-700">Optional Items</h4>
+                          <ul className="space-y-1 pl-3 border-l-2 border-blue-200">
+                            <li>• Power bank (20,000mAh)</li>
+                            <li>• Kindle / books</li>
+                            <li>• Earplugs & sleep mask</li>
+                            <li>• Quick-dry travel towel</li>
+                            <li>• Camera with extra batteries</li>
+                            <li>• Trail snacks (energy bars, chocolate)</li>
+                          </ul>
+                        </div>
+
+                        <div>
+                          <h4 className="font-bold text-slate-900 text-xs mb-1.5 text-blue-700">Seasonal Adjustments</h4>
+                          <ul className="space-y-1.5 pl-3 border-l-2 border-blue-200">
+                            <li><strong className="text-slate-900">Spring (Mar–May):</strong> Light down jacket, sun hat, rain jacket</li>
+                            <li><strong className="text-slate-900">Autumn (Oct–Nov):</strong> Heavy down jacket, warm gloves</li>
+                            <li><strong className="text-slate-900">Winter (Dec–Feb):</strong> Heavy down jacket, fleece, thick socks, face mask</li>
+                            <li><strong className="text-slate-900">Monsoon (Jun–Sep):</strong> Rain jacket, waterproof pants, quick-dry clothing</li>
+                          </ul>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* F. COST & PRICE SECTION */}
+              <div id="cost-price" className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm">
+                <span className="bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-4 inline-block">
+                  Transparent Pricing
+                </span>
+                <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900 mb-6">
+                  Cost & Price Section
+                </h2>
+
+                {/* Estimated Cost Range */}
+                <h3 className="text-base font-bold text-slate-900 mb-3">Estimated Cost Range</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+                  {sections.costAndPrice.costRanges.map((r, i) => (
+                    <div key={i} className="bg-slate-50 border border-slate-200 rounded-xl p-4">
+                      <p className="text-xs font-extrabold text-slate-900 mb-1">{r.type}</p>
+                      <p className="text-xl font-extrabold text-blue-600 mb-2">{r.price}</p>
+                      <p className="text-xs text-slate-600 leading-relaxed">{r.desc}</p>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Budget Breakdown / Hidden Costs to Budget For */}
+                <h3 className="text-base font-bold text-slate-900 mb-3">Budget Breakdown & Incidentals</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-8">
+                  {sections.costAndPrice.budgetBreakdown.map((h, i) => (
+                    <div key={i} className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-center">
+                      <DollarSign className="h-4 w-4 text-amber-500 mx-auto mb-1" />
+                      <p className="text-xs font-bold text-slate-900">{h.item}</p>
+                      <p className="text-xs font-extrabold text-blue-600 mt-0.5">{h.cost}</p>
+                      <p className="text-[10px] text-slate-500 mt-1">{h.note}</p>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Optional Upgrades Comparative Table */}
+                <h3 className="text-base font-bold text-slate-900 mb-3">Optional Upgrades</h3>
+                <div className="border border-slate-200 rounded-xl overflow-hidden text-xs shadow-sm">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-slate-100 border-b border-slate-200 text-slate-700 font-bold">
+                        <th className="p-3.5 pl-4">Upgrade Item</th>
+                        <th className="p-3.5 pr-4 text-right">Price</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-slate-800">
+                      {sections.costAndPrice.optionalUpgrades.map((u, idx) => (
+                        <tr key={idx} className={`hover:bg-slate-50 transition-colors ${idx % 2 === 1 ? "bg-slate-50/50" : ""}`}>
+                          <td className="p-3.5 pl-4 font-medium">{u.item}</td>
+                          <td className="p-3.5 pr-4 text-right font-bold text-blue-600">{u.price}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* G. FAQ SECTION (20 ITEMS) */}
+              <div id="faqs" className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm">
+                <span className="bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-4 inline-block">
+                  Trekkers' Q&A
+                </span>
+                <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900 mb-6">
+                  Frequently Asked Questions (20 Items)
+                </h2>
+
                 <Accordion type="single" collapsible className="space-y-3">
-                  {faqs.map((faq, i) => (
-                    <AccordionItem key={i} value={`faq-${i}`} className="bg-card rounded-xl border border-border px-6 data-[state=open]:shadow-card transition-shadow">
-                      <AccordionTrigger className="font-body text-base font-medium text-foreground hover:text-accent py-5 text-left">
+                  {sections.faqs.map((faq, i) => (
+                    <AccordionItem key={i} value={`faq-${i}`} className="border border-slate-200 rounded-xl px-5 bg-slate-50/50">
+                      <AccordionTrigger className="text-sm font-bold text-slate-900 hover:text-blue-600 text-left py-4">
                         {faq.q}
                       </AccordionTrigger>
-                      <AccordionContent className="font-body text-sm text-muted-foreground leading-relaxed pb-5">
+                      <AccordionContent className="text-xs text-slate-600 leading-relaxed pb-4">
                         {faq.a}
                       </AccordionContent>
                     </AccordionItem>
                   ))}
                 </Accordion>
-              </motion.div>
+              </div>
 
-              {/* Reviews */}
-              <motion.div {...fadeUp} id="reviews">
-                <p className="font-body text-xs uppercase tracking-[0.3em] text-accent font-semibold mb-3">Traveller Voices</p>
-                <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-2">Reviews</h2>
-                <p className="font-body text-muted-foreground mb-6 flex items-center gap-2">
-                  <Star className="h-4 w-4 text-accent fill-accent" /> {rating} average from {reviews} verified trekkers
+              {/* 10. CLOSING EXCERPT */}
+              <div className="bg-gradient-to-r from-blue-900 to-indigo-950 text-white rounded-2xl p-6 md:p-8 shadow-lg">
+                <div className="flex items-center gap-2 mb-3 text-amber-400 font-bold text-xs uppercase tracking-widest">
+                  <Sparkles className="h-4 w-4" /> Official Himalayan Sync Expedition
+                </div>
+                <p className="text-base md:text-lg font-serif italic leading-relaxed text-blue-50">
+                  "{sections.closingExcerpt}"
                 </p>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {[
-                    { name: "Sarah M.", country: "🇬🇧 UK", text: "Truly the trip of a lifetime. Guides were knowledgeable and the logistics flawless." },
-                    { name: "Daniel R.", country: "🇺🇸 USA", text: "Exceeded every expectation. The team made altitude feel manageable and safe." },
-                    { name: "Aiko T.", country: "🇯🇵 Japan", text: "Loved the cultural depth — monasteries, food, and local stops were unforgettable." },
-                    { name: "Marco P.", country: "🇮🇹 Italy", text: "Worth every dollar. Mountains, hospitality, and memories I'll keep forever." },
-                  ].map((r) => (
-                    <div key={r.name} className="bg-card border border-border rounded-xl p-5">
-                      <div className="flex items-center gap-1 mb-2">
-                        {Array.from({ length: 5 }).map((_, i) => (
-                          <Star key={i} className="h-3.5 w-3.5 text-accent fill-accent" />
-                        ))}
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-white/10 text-xs text-blue-200">
+                  <span>Himalayan Sync Treks Private Limited · Nepal Licensed & Insured</span>
+                  <Button
+                    onClick={handleBookNow}
+                    size="sm"
+                    className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-lg px-4"
+                  >
+                    Book This Expedition →
+                  </Button>
+                </div>
+              </div>
+
+              {/* 11. RECOMMENDATIONS & SIMILAR TREKS COMPARISON MATRIX */}
+              <div id="similar-treks" className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm">
+                <span className="bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-4 inline-block">
+                  Comparative Exploration
+                </span>
+                <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900 mb-2">
+                  Similar Treks Comparison Matrix
+                </h2>
+                <p className="text-slate-600 text-sm mb-6">
+                  Looking for variations in duration, difficulty, or luxury accommodation? Compare top alternatives handpicked by our mountain guides:
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  {sections.comparisonCards.map((c, i) => (
+                    <div
+                      key={i}
+                      className="border border-slate-200 rounded-2xl overflow-hidden bg-slate-50 flex flex-col hover:border-blue-400 transition-all shadow-sm"
+                    >
+                      <div className="relative aspect-[16/10] overflow-hidden bg-slate-200">
+                        <img
+                          src={c.image}
+                          alt={c.title}
+                          className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+                          loading="lazy"
+                        />
+                        <div className="absolute top-3 left-3">
+                          <Badge className="bg-blue-600 text-white text-[10px] font-bold px-2.5 py-1 shadow">
+                            {c.badgeType}
+                          </Badge>
+                        </div>
                       </div>
-                      <p className="font-body text-sm text-foreground leading-relaxed mb-3">"{r.text}"</p>
-                      <p className="font-body text-xs text-muted-foreground">— {r.name}, {r.country}</p>
+
+                      <div className="p-5 flex-1 flex flex-col justify-between">
+                        <div>
+                          <h3 className="font-bold text-base text-slate-900 mb-1">{c.title}</h3>
+                          <p className="text-xs text-slate-600 mb-4 leading-relaxed">{c.reason}</p>
+
+                          <div className="grid grid-cols-2 gap-2 text-[11px] mb-4 bg-white p-2.5 rounded-lg border border-slate-200">
+                            <div>
+                              <span className="text-slate-400 block">Duration</span>
+                              <span className="font-bold text-slate-800">{c.days} Days</span>
+                            </div>
+                            <div>
+                              <span className="text-slate-400 block">Max Altitude</span>
+                              <span className="font-bold text-slate-800">{c.maxAltitude}</span>
+                            </div>
+                            <div>
+                              <span className="text-slate-400 block">Difficulty</span>
+                              <span className="font-bold text-slate-800">{c.difficulty}</span>
+                            </div>
+                            <div>
+                              <span className="text-slate-400 block">Starting From</span>
+                              <span className="font-bold text-blue-600">${c.startingPrice} USD</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <Link to={`/treks/${c.slug}`}>
+                          <Button className="w-full bg-slate-900 hover:bg-blue-600 text-white text-xs font-bold py-2 rounded-xl">
+                            Explore Route Details →
+                          </Button>
+                        </Link>
+                      </div>
                     </div>
                   ))}
                 </div>
-              </motion.div>
+              </div>
+
             </div>
 
-            {/* ────── RIGHT SIDEBAR ────── */}
+            {/* ────── RIGHT 1 COLUMN (STREAMLINED SIDEBAR) ────── */}
             <div className="lg:col-span-1">
-              <div className="sticky top-28 space-y-6">
+              <div className="sticky top-20 space-y-6">
 
-                {/* Pricing Card */}
-                <motion.div {...fadeUp} className="bg-card rounded-2xl shadow-elevated border border-border overflow-hidden">
-                  <div className="bg-primary px-7 py-6">
-                    <p className="font-body text-[10px] uppercase tracking-[0.3em] text-accent font-semibold mb-1">Starting From</p>
+                {/* Main Booking Pricing Card */}
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden">
+                  <div className="bg-blue-600 text-white p-6">
+                    <p className="text-[10px] uppercase font-extrabold tracking-widest text-blue-200 mb-1">
+                      {selectedTierIdx !== null && sections.groupTiers[selectedTierIdx]
+                        ? `Selected: ${sections.groupTiers[selectedTierIdx].pax}`
+                        : "Starting From"}
+                    </p>
                     <div className="flex items-baseline gap-2">
-                      <p className="font-display text-4xl font-bold text-primary-foreground">${price}</p>
-                      <span className="font-body text-sm text-primary-foreground/60">/person</span>
+                      <span className="text-4xl font-extrabold text-white tabular-nums">
+                        {formatPrice(
+                          (selectedTierIdx !== null ? sections.groupTiers[selectedTierIdx]?.usdPrice : undefined) ?? price
+                        )}
+                      </span>
+                      <span className="text-xs text-blue-200 font-medium">{currency} / person</span>
                     </div>
-                    <div className="flex items-center gap-1.5 mt-2">
-                      <Star className="h-3.5 w-3.5 text-accent fill-accent" />
-                      <span className="font-body text-xs text-primary-foreground/70">{rating} · {reviews} reviews</span>
+                    <div className="flex items-center gap-1.5 mt-2 text-xs text-amber-300 font-semibold">
+                      <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                      4.9 / 5.0 · Guaranteed Best Price
                     </div>
                   </div>
 
-                  <div className="p-7 space-y-1">
-                    {pricing.map((tier) => (
-                      <div
-                        key={tier.label}
-                        className={`flex items-center justify-between py-4 border-b border-border last:border-0 ${
-                          tier.popular ? "relative" : ""
-                        }`}
-                      >
-                        {tier.popular && (
-                          <span className="absolute -top-1 right-0 font-body text-[9px] uppercase tracking-widest text-accent font-bold">
-                            Most Popular
-                          </span>
-                        )}
-                        <div>
-                          <p className="font-body text-sm font-medium text-foreground">{tier.label}</p>
-                          <p className="font-body text-xs text-muted-foreground">{tier.note}</p>
-                        </div>
-                        <p className={`font-display text-xl font-bold ${tier.popular ? "text-accent" : "text-primary"}`}>
-                          ${tier.price}
+                  <div className="p-6 space-y-6">
+                    {/* Streamlined Group Tier Pricing Table */}
+                    <div>
+                      <div className="flex items-center justify-between mb-3">
+                        <p className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
+                          Group Tier Pricing
                         </p>
+                        <span className="text-[11px] text-slate-500">
+                          {selectedTierIdx !== null ? "Click again to clear" : "Select a tier"}
+                        </span>
                       </div>
-                    ))}
+                      <div className="border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-200 text-xs">
+                        <div className="flex justify-between p-2.5 bg-slate-50 font-bold text-slate-700">
+                          <span>Group Size</span>
+                          <span>Per Person</span>
+                        </div>
+                        {sections.groupTiers.map((tier, idx) => {
+                          const isSelected = selectedTierIdx === idx;
+                          return (
+                            <button
+                              key={idx}
+                              type="button"
+                              onClick={() => setSelectedTierIdx(isSelected ? null : idx)}
+                              className={`w-full flex justify-between items-center p-2.5 text-left transition-colors ${
+                                isSelected
+                                  ? "bg-amber-50 font-bold text-amber-900 border-l-4 border-amber-500"
+                                  : "bg-white text-slate-800 hover:bg-slate-50"
+                              }`}
+                            >
+                              <span>{tier.pax}</span>
+                              <span className={`tabular-nums ${isSelected ? "font-extrabold text-amber-600" : tier.custom ? "font-semibold text-blue-600" : "font-semibold text-slate-900"}`}>
+                                {tier.usdPrice ? formatPrice(tier.usdPrice) : tier.price}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
 
-                    <div className="pt-4 space-y-3">
+                    {/* Action CTAs: BOOK NOW, CHECK AVAILABILITY, INQUIRE NOW */}
+                    <div className="space-y-3">
                       <Button
                         onClick={handleBookNow}
-                        className="w-full bg-accent text-accent-foreground hover:bg-accent/90 font-body text-base py-6 rounded-full shadow-elevated hover:shadow-xl transition-all hover:scale-[1.02]"
+                        className="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-base py-6 rounded-xl shadow-lg hover:shadow-xl transition-all"
                       >
-                        Book This Trek
+                        {selectedTierIdx !== null && sections.groupTiers[selectedTierIdx]?.custom
+                          ? "REQUEST CUSTOM QUOTE"
+                          : `BOOK NOW — ${formatPrice(
+                              (selectedTierIdx !== null ? sections.groupTiers[selectedTierIdx]?.usdPrice : undefined) ?? price
+                            )}`}
                       </Button>
-                      <a
-                        href={waUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-center gap-2 w-full bg-[#25D366] text-primary-foreground font-body text-sm py-3.5 rounded-full hover:bg-[#20bd5a] transition-colors"
+
+                      <Button
+                        onClick={() => setBookingOpen(true)}
+                        variant="outline"
+                        className="w-full border-2 border-blue-600 text-blue-600 hover:bg-blue-50 font-bold text-sm py-5 rounded-xl"
                       >
-                        <Phone className="h-4 w-4" /> WhatsApp Inquiry
+                        CHECK AVAILABILITY
+                      </Button>
+
+                      <a href={waUrl} target="_blank" rel="noopener noreferrer" className="block">
+                        <Button className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm py-5 rounded-xl">
+                          <Phone className="h-4 w-4 mr-2" /> INQUIRE NOW
+                        </Button>
                       </a>
                     </div>
-                  </div>
-                </motion.div>
 
-                {/* Quick Contact */}
-                <div className="bg-card rounded-2xl p-6 border border-border shadow-card">
-                  <p className="font-body text-sm font-medium text-foreground mb-4">Need Help Deciding?</p>
-                  <div className="space-y-3">
-                    <a href="tel:+9779746883075" className="flex items-center gap-3 font-body text-sm text-muted-foreground hover:text-accent transition-colors">
-                      <div className="w-9 h-9 rounded-full bg-accent/10 flex items-center justify-center shrink-0">
-                        <Phone className="h-4 w-4 text-accent" />
+                    {/* Guarantees */}
+                    <div className="pt-4 border-t border-slate-200 space-y-2 text-xs text-slate-600">
+                      <div className="flex items-center gap-2">
+                        <Shield className="h-4 w-4 text-blue-600 shrink-0" />
+                        <span>Instant Booking Confirmation</span>
                       </div>
-                      +977 974-6883075
-                    </a>
-                    <a href="mailto:himalayansynctreks@gmail.com" className="flex items-center gap-3 font-body text-sm text-muted-foreground hover:text-accent transition-colors">
-                      <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                        <Mail className="h-4 w-4 text-primary" />
+                      <div className="flex items-center gap-2">
+                        <Award className="h-4 w-4 text-blue-600 shrink-0" />
+                        <span>100% Guaranteed Departures</span>
                       </div>
-                      himalayansynctreks@gmail.com
-                    </a>
-                  </div>
-                </div>
-
-                {/* Trust badges */}
-                <div className="bg-muted/30 rounded-2xl p-5">
-                  <div className="grid grid-cols-2 gap-3">
-                    {[
-                      { icon: Shield, text: "TAAN Licensed" },
-                      { icon: Award, text: "NMA Certified" },
-                      { icon: Shield, text: "Secure Booking" },
-                      { icon: Users, text: "Small Groups" },
-                    ].map(({ icon: Icon, text }) => (
-                      <div key={text} className="flex items-center gap-2">
-                        <Icon className="h-3.5 w-3.5 text-accent shrink-0" />
-                        <span className="font-body text-[11px] text-muted-foreground">{text}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ═══════════════════ RELATED TREKS ═══════════════════ */}
-      {relatedTreks.length > 0 && (
-        <section className="py-20 lg:py-28 bg-muted/30">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-            <motion.div {...fadeUp} className="text-center mb-14">
-              <p className="font-body text-xs uppercase tracking-[0.3em] text-accent font-semibold mb-3">Explore More</p>
-              <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground">You May Also Like</h2>
-            </motion.div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {relatedTreks.map((rt, i) => (
-                <motion.div
-                  key={rt.slug}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.1 }}
-                >
-                  <Link to={`/treks/${rt.slug}`} className="group block">
-                    <div className="bg-card rounded-2xl overflow-hidden shadow-card hover:shadow-elevated transition-all duration-500 hover:-translate-y-1">
-                      <div className="relative h-56 overflow-hidden">
-                        <img
-                          src={rt.main_image || fallbackImages[rt.slug] || heroImgFallback}
-                          alt={rt.title}
-                          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                          loading="lazy"
-                          width={800}
-                          height={600}
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-foreground/50 to-transparent" />
-                        <div className="absolute bottom-4 left-4 right-4">
-                          <h3 className="font-display text-xl font-bold text-primary-foreground">{rt.title}</h3>
-                        </div>
-                      </div>
-                      <div className="p-5 flex items-center justify-between">
-                        <div className="flex items-center gap-4 font-body text-sm text-muted-foreground">
-                          <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {rt.duration_days} Days</span>
-                          <span>{rt.difficulty}</span>
-                        </div>
-                        <p className="font-display text-xl font-bold text-primary">${Number(rt.price_usd)}</p>
+                      <div className="flex items-center gap-2">
+                        <CheckCircle2 className="h-4 w-4 text-blue-600 shrink-0" />
+                        <span>Free Date Changes up to 30 Days</span>
                       </div>
                     </div>
-                  </Link>
-                </motion.div>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
+                  </div>
+                </div>
 
-      {/* ═══════════════════ FINAL CTA ═══════════════════ */}
-      <section className="py-24 lg:py-32">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div
-            {...fadeUp}
-            className="relative bg-primary rounded-3xl overflow-hidden p-12 md:p-20 text-center"
-          >
-            <div className="absolute -top-20 -right-20 w-64 h-64 rounded-full bg-accent/10" />
-            <div className="absolute -bottom-16 -left-16 w-48 h-48 rounded-full bg-accent/5" />
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-accent to-transparent" />
-
-            <div className="relative z-10 max-w-2xl mx-auto">
-              <p className="font-body text-xs uppercase tracking-[0.3em] text-accent font-semibold mb-4">
-                Ready to Begin?
-              </p>
-              <h2 className="font-display text-3xl md:text-4xl lg:text-5xl font-bold text-primary-foreground mb-6">
-                Book the {title}
-              </h2>
-              <p className="font-body text-lg text-primary-foreground/80 mb-10 max-w-xl mx-auto">
-                Spaces fill up fast during peak season. Secure your spot today with just a 20% deposit. Free cancellation up to 30 days before departure.
-              </p>
-
-              <div className="flex flex-col sm:flex-row gap-4 justify-center mb-8">
-                <Button
-                  onClick={handleBookNow}
-                  className="bg-accent text-accent-foreground hover:bg-accent/90 font-body text-base px-10 py-6 rounded-full shadow-elevated hover:shadow-xl transition-all hover:scale-[1.03]"
-                >
-                  Book Now — From ${price}
-                </Button>
-                <a href={waUrl} target="_blank" rel="noopener noreferrer">
-                  <Button
-                    variant="outline"
-                    className="border-primary-foreground/30 text-primary-foreground hover:bg-primary-foreground/10 font-body text-base px-10 py-6 rounded-full w-full"
-                  >
-                    <Phone className="h-4 w-4 mr-2" /> Talk to an Expert
-                  </Button>
-                </a>
               </div>
-
-              <p className="font-body text-sm text-primary-foreground/50">
-                Or call us: <a href="tel:+9779746883075" className="text-accent hover:underline">+977 974-6883075</a>
-              </p>
             </div>
-          </motion.div>
+
+          </div>
         </div>
       </section>
 
-      {/* ═══════════════════ LIGHTBOX ═══════════════════ */}
-      <AnimatePresence>
-        {lightboxImg && (
-          <motion.div
-            className="fixed inset-0 z-[70] flex items-center justify-center bg-foreground/95 backdrop-blur-md"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setLightboxImg(null)}
-          >
-            <motion.img
-              key={lightboxImg}
-              src={lightboxImg}
-              alt="Gallery full view"
-              className="max-w-[90vw] max-h-[85vh] rounded-xl object-contain"
-              initial={{ scale: 0.85, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.85, opacity: 0 }}
-              transition={{ duration: 0.3 }}
-            />
-            <button
-              className="absolute left-4 md:left-8 top-1/2 -translate-y-1/2 p-3 rounded-full bg-primary-foreground/10 text-primary-foreground hover:bg-primary-foreground/20 transition-colors backdrop-blur-sm"
-              onClick={(e) => { e.stopPropagation(); navigateLightbox(-1); }}
-            >
-              <ChevronLeft className="h-6 w-6" />
-            </button>
-            <button
-              className="absolute right-4 md:right-8 top-1/2 -translate-y-1/2 p-3 rounded-full bg-primary-foreground/10 text-primary-foreground hover:bg-primary-foreground/20 transition-colors backdrop-blur-sm"
-              onClick={(e) => { e.stopPropagation(); navigateLightbox(1); }}
-            >
-              <ChevronRight className="h-6 w-6" />
-            </button>
-            <button
-              className="absolute top-6 right-6 p-3 rounded-full bg-primary-foreground/10 text-primary-foreground hover:bg-primary-foreground/20 transition-colors"
-              onClick={() => setLightboxImg(null)}
-            >
-              <XIcon className="h-6 w-6" />
-            </button>
-            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 max-w-[90vw]">
-              {currentCaption && (
-                <p className="font-body text-sm md:text-base text-primary-foreground/90 text-center px-4 py-2 rounded-lg bg-foreground/40 backdrop-blur-sm">
-                  {currentCaption}
-                </p>
-              )}
-              <span className="font-body text-xs text-primary-foreground/60">
-                {lightboxIdx + 1} / {(lightboxPool.length || displayGalleryImages.length)}
-              </span>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* ═══════════════════ FULLSCREEN LIGHTBOX GALLERY MODAL ═══════════════════ */}
+      <PhotoGalleryModal
+        isOpen={isGalleryModalOpen}
+        onClose={() => setIsGalleryModalOpen(false)}
+        photos={galleryPhotos}
+        initialIndex={lightboxIdx}
+        trekTitle={title}
+      />
 
-      {/* ═══════════════════ VIDEO MODAL ═══════════════════ */}
-      <AnimatePresence>
-        {videoModal && (
-          <motion.div
-            className="fixed inset-0 z-[70] flex items-center justify-center bg-foreground/95 backdrop-blur-md"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setVideoModal(null)}
-          >
-            <motion.div
-              className="w-full max-w-4xl aspect-video"
-              initial={{ scale: 0.85, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.85, opacity: 0 }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <iframe
-                src={videoModal}
-                className="w-full h-full rounded-xl"
-                allow="autoplay; fullscreen"
-                allowFullScreen
-              />
-            </motion.div>
-            <button
-              className="absolute top-6 right-6 p-3 rounded-full bg-primary-foreground/10 text-primary-foreground hover:bg-primary-foreground/20 transition-colors"
-              onClick={() => setVideoModal(null)}
-            >
-              <XIcon className="h-6 w-6" />
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <BookingModal
+        isOpen={bookingOpen}
+        onClose={() => setBookingOpen(false)}
+        preselectedTrek={title}
+        trekPrice={price}
+      />
 
+      <StickyBookingBar price={price} title={title} slug={slug} onFallbackClick={handleBookNow} />
+      <WhatsAppButton />
       <Newsletter />
       <Footer />
-      <WhatsAppButton trekName={title} trekPrice={price} />
-      <BookingModal isOpen={bookingOpen} onClose={() => setBookingOpen(false)} preselectedTrek={title} />
-      {adventure && (
-        <StickyBookingBar
-          price={price}
-          title={title}
-          slug={adventure.slug}
-        />
-      )}
     </div>
   );
 };

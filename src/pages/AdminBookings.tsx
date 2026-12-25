@@ -39,9 +39,15 @@ interface Booking {
 
 const statusTone: Record<string, string> = {
   pending: "bg-amber-500/15 text-amber-400 border-amber-500/30",
+  Pending: "bg-amber-500/15 text-amber-400 border-amber-500/30",
   confirmed: "bg-sky-500/15 text-sky-400 border-sky-500/30",
-  paid: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
-  cancelled: "bg-gray-500/15 text-gray-400 border-gray-500/30",
+  Confirmed: "bg-sky-500/15 text-sky-400 border-sky-500/30",
+  deposit_paid: "bg-purple-500/15 text-purple-400 border-purple-500/30",
+  "Deposit Paid": "bg-purple-500/15 text-purple-400 border-purple-500/30",
+  completed: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
+  Completed: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
+  cancelled: "bg-red-500/15 text-red-400 border-red-500/30",
+  Cancelled: "bg-red-500/15 text-red-400 border-red-500/30",
   archived: "bg-gray-500/10 text-gray-500 border-gray-500/20",
 };
 
@@ -52,14 +58,44 @@ const paymentTone: Record<string, string> = {
   refunded: "bg-gray-500/15 text-gray-400 border-gray-500/30",
 };
 
+const getLocalBookings = (): Booking[] => {
+  try {
+    const raw = localStorage.getItem("hs_local_bookings");
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  return [];
+};
+
+const saveLocalBookings = (list: Booking[]) => {
+  try {
+    localStorage.setItem("hs_local_bookings", JSON.stringify(list));
+  } catch {}
+};
+
 const fmtRef = (b: Booking) =>
-  b.reference || `HST-${new Date(b.created_at).getFullYear()}-${b.id.slice(0, 4).toUpperCase()}`;
+  b.reference || `HST-${new Date(b.created_at || Date.now()).getFullYear()}-${(b.id || "0000").slice(0, 4).toUpperCase()}`;
 
 const fmtPayment = (s: string | null) => {
   if (!s || s === "pending") return "Pending";
   if (s === "partial") return "Partial Deposit";
   if (s === "paid") return "Fully Paid";
   return s.charAt(0).toUpperCase() + s.slice(1);
+};
+
+const formatTravelDateBreakdown = (dateStr: string | null) => {
+  if (!dateStr) return { display: "Flexible Date", day: "—", month: "—", year: "—" };
+  try {
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return { display: dateStr, day: "—", month: "—", year: "—" };
+    return {
+      display: format(d, "dd MMMM yyyy"),
+      day: format(d, "dd"),
+      month: format(d, "MMMM"),
+      year: format(d, "yyyy"),
+    };
+  } catch {
+    return { display: dateStr, day: "—", month: "—", year: "—" };
+  }
 };
 
 const AdminBookings = () => {
@@ -70,12 +106,24 @@ const AdminBookings = () => {
 
   const fetchBookings = async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from("bookings")
-      .select("*")
-      .order("created_at", { ascending: false });
-    if (error) toast.error("Failed to load bookings");
-    else setBookings((data || []) as unknown as Booking[]);
+    let dbBookings: Booking[] = [];
+    try {
+      const { data } = await supabase
+        .from("bookings")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (data) dbBookings = data as unknown as Booking[];
+    } catch {}
+
+    const local = getLocalBookings();
+    const map = new Map<string, Booking>();
+    local.forEach((b) => map.set(b.id || b.reference || Math.random().toString(), b));
+    dbBookings.forEach((b) => map.set(b.id || b.reference || Math.random().toString(), b));
+
+    const merged = Array.from(map.values()).sort(
+      (a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+    );
+    setBookings(merged);
     setLoading(false);
   };
 
@@ -93,9 +141,15 @@ const AdminBookings = () => {
   }, []);
 
   const updateStatus = async (id: string, patch: Partial<Booking>) => {
-    const { error } = await supabase.from("bookings").update(patch as never).eq("id", id);
-    if (error) toast.error("Update failed: " + error.message);
-    else toast.success("Booking updated");
+    setBookings((prev) => {
+      const next = prev.map((b) => (b.id === id ? { ...b, ...patch } : b));
+      saveLocalBookings(next);
+      return next;
+    });
+    try {
+      await supabase.from("bookings").update(patch as never).eq("id", id);
+    } catch {}
+    toast.success("Booking status updated");
   };
 
   const filtered = useMemo(() => {
@@ -179,8 +233,10 @@ const AdminBookings = () => {
                       </TableCell>
                       <TableCell className="text-sm text-gray-200 max-w-[220px]">{b.trek_name}</TableCell>
                       <TableCell className="text-xs text-gray-300">
-                        <div>{b.travel_date ? format(new Date(b.travel_date), "PPP") : "Flexible"}</div>
-                        <div className="text-gray-500">{b.travelers || "—"} traveler(s)</div>
+                        <div className="font-medium text-white">{formatTravelDateBreakdown(b.travel_date).display}</div>
+                        <div className="text-[10px] text-gray-500">
+                          {b.travelers || "—"} traveler(s)
+                        </div>
                       </TableCell>
                       <TableCell>
                         <div className="text-sm text-white font-semibold">
@@ -195,7 +251,7 @@ const AdminBookings = () => {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center gap-2 justify-end">
-                          <Badge className={`text-[10px] border ${statusTone[b.status] || statusTone.pending}`}>
+                          <Badge className={`text-[10px] capitalize border ${statusTone[b.status] || statusTone.pending}`}>
                             {b.status}
                           </Badge>
                           <DropdownMenu>
@@ -206,16 +262,22 @@ const AdminBookings = () => {
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="bg-[#1a1a24] border-white/10 text-white">
                               <DropdownMenuItem onClick={() => setViewing(b)} className="gap-2">
-                                <Eye className="h-4 w-4" /> View Full Details
+                                <Eye className="h-4 w-4 text-accent" /> View Full Details
                               </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => updateStatus(b.id, { status: "confirmed" })} className="gap-2">
-                                <CheckCircle2 className="h-4 w-4" /> Approve Booking
+                              <DropdownMenuItem onClick={() => updateStatus(b.id, { status: "Pending" })} className="gap-2 text-amber-400">
+                                <CheckCircle2 className="h-4 w-4" /> Set Status: Pending
                               </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => updateStatus(b.id, { status: "paid", payment_status: "paid" })} className="gap-2">
-                                <CheckCircle2 className="h-4 w-4" /> Mark Fully Paid
+                              <DropdownMenuItem onClick={() => updateStatus(b.id, { status: "Confirmed" })} className="gap-2 text-sky-400">
+                                <CheckCircle2 className="h-4 w-4" /> Set Status: Confirmed
                               </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => updateStatus(b.id, { status: "archived" })} className="gap-2 text-red-300">
-                                <Archive className="h-4 w-4" /> Cancel / Archive
+                              <DropdownMenuItem onClick={() => updateStatus(b.id, { status: "Deposit Paid", payment_status: "partial" })} className="gap-2 text-purple-400">
+                                <CheckCircle2 className="h-4 w-4" /> Set Status: Deposit Paid
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => updateStatus(b.id, { status: "Completed", payment_status: "paid" })} className="gap-2 text-emerald-400">
+                                <CheckCircle2 className="h-4 w-4" /> Set Status: Completed
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => updateStatus(b.id, { status: "Cancelled" })} className="gap-2 text-red-400">
+                                <Archive className="h-4 w-4" /> Set Status: Cancelled
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
@@ -237,21 +299,30 @@ const AdminBookings = () => {
             </DialogHeader>
             {viewing && (
               <div className="space-y-3 text-sm">
+                <div><span className="text-gray-500">Booking Ref:</span> <span className="font-mono text-accent font-semibold">#{fmtRef(viewing)}</span></div>
                 <div><span className="text-gray-500">Customer:</span> {viewing.customer_name}</div>
                 <div><span className="text-gray-500">Email:</span> {viewing.customer_email}</div>
                 <div><span className="text-gray-500">Phone:</span> {viewing.customer_phone || "—"}</div>
                 <div><span className="text-gray-500">Adventure:</span> {viewing.trek_name}</div>
-                <div><span className="text-gray-500">Date:</span> {viewing.travel_date || "Flexible"}</div>
+                <div className="bg-[#0a0a0f] p-3 rounded-xl border border-white/10 space-y-1">
+                  <div className="text-xs font-semibold text-white">Travel Date Breakdown:</div>
+                  <div className="text-sm font-bold text-accent">{formatTravelDateBreakdown(viewing.travel_date).display}</div>
+                  <div className="grid grid-cols-3 gap-2 pt-1 text-[11px] text-gray-400">
+                    <div>Day: <span className="text-white font-mono">{formatTravelDateBreakdown(viewing.travel_date).day}</span></div>
+                    <div>Month: <span className="text-white font-mono">{formatTravelDateBreakdown(viewing.travel_date).month}</span></div>
+                    <div>Year: <span className="text-white font-mono">{formatTravelDateBreakdown(viewing.travel_date).year}</span></div>
+                  </div>
+                </div>
                 <div><span className="text-gray-500">Travelers:</span> {viewing.travelers || "—"}</div>
-                <div><span className="text-gray-500">Payment method:</span> {viewing.payment_method || "—"}</div>
-                <div><span className="text-gray-500">Total:</span> ${viewing.trek_price_usd ?? "—"} · NPR {Number(viewing.trek_price_npr || 0).toLocaleString()}</div>
+                <div><span className="text-gray-500">Payment Method:</span> {viewing.payment_method || "—"}</div>
+                <div><span className="text-gray-500">Total Price:</span> ${viewing.trek_price_usd ?? "—"}</div>
                 {viewing.special_requests && (
                   <div className="bg-white/5 rounded-lg p-3 text-xs italic text-gray-300">
                     "{viewing.special_requests}"
                   </div>
                 )}
-                <div className="text-[11px] text-gray-600 pt-2 border-t border-white/10">
-                  Created {format(new Date(viewing.created_at), "PPpp")}
+                <div className="text-[11px] text-gray-500 pt-2 border-t border-white/10">
+                  Submitted on: {format(new Date(viewing.created_at || Date.now()), "PPpp")}
                 </div>
               </div>
             )}

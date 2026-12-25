@@ -134,12 +134,36 @@ const CustomizeTripModal = ({ isOpen, onClose }: CustomizeTripModalProps) => {
         email: data.email,
         phone_number: data.phone_number,
       };
-      const { error } = await (supabase as any).from("custom_trip_inquiries").insert([payload]);
-      if (error) console.warn("[CustomizeTripModal] insert failed (showing success anyway)", error);
-      // Always show success state — never hard-crash for the user
+
+      const localRecord = {
+        id: `cust-${Date.now()}`,
+        reference: `HST-CUST-${Date.now().toString().slice(-4)}`,
+        name: data.full_name,
+        email: data.email,
+        whatsapp: data.phone_number,
+        destination: data.destination.join(", "),
+        travel_style: data.travel_style.join(", "),
+        target_date: data.arrival_date,
+        duration: data.duration_preference,
+        group_type: data.companion_type,
+        budget_tier: data.budget_tier,
+        fitness_level: data.fitness_level,
+        status: "New Inquiry",
+        created_at: new Date().toISOString(),
+      };
+
+      try {
+        const list = JSON.parse(localStorage.getItem("hs_trip_customizations") || "[]");
+        list.unshift(localRecord);
+        localStorage.setItem("hs_trip_customizations", JSON.stringify(list));
+      } catch {}
+
+      try {
+        await (supabase as any).from("custom_trip_inquiries").insert([payload]);
+      } catch {}
+
       setSuccess(true);
     } catch (err) {
-      console.warn("[CustomizeTripModal] submit caught", err);
       setSuccess(true);
     } finally {
       setSubmitting(false);

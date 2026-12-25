@@ -9,7 +9,7 @@ const CommunityImpact = () => {
   if (preview.length === 0) return null;
 
   return (
-    <section className="py-20 bg-gradient-to-b from-white to-emerald-50/40">
+    <section id="our-impact" className="py-20 bg-gradient-to-b from-white to-emerald-50/40 scroll-mt-24">
       <div className="max-w-6xl mx-auto px-6">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-10">
           <div>
@@ -33,15 +33,15 @@ const CommunityImpact = () => {
           {preview.map((e) => (
             <Link key={e.id} to={`/our-impact/${e.slug}`}
               className="group rounded-2xl overflow-hidden bg-white border border-gray-100 shadow-sm hover:shadow-xl transition-all">
-              <div className="aspect-[4/3] bg-gray-100 overflow-hidden">
-                {e.featured_image ? (
-                  <img src={e.featured_image} alt={e.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-gray-300">
-                    <HeartHandshake className="h-8 w-8" />
-                  </div>
-                )}
+              <div className="aspect-[4/3] bg-gray-100 overflow-hidden rounded-t-2xl">
+                <img
+                  src={e.featured_image || "/himalayan-sync-photo/default-hero.jpg"}
+                  alt={e.title}
+                  onError={(evt) => {
+                    evt.currentTarget.src = "/himalayan-sync-photo/default-hero.jpg";
+                  }}
+                  className="h-48 w-full object-cover rounded-t-2xl group-hover:scale-105 transition-transform duration-500"
+                />
               </div>
               <div className="p-5">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">

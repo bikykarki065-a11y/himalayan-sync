@@ -65,6 +65,8 @@ const map: Record<string, string> = {
   "manaslu-tsum-valley-trek": trekManaslu,
   "upper-mustang-trek": trekMustang,
   "upper-mustang-trek-drive-trek": trekMustang,
+  "upper-mustang-trek-drive-and-trek-16-days": trekMustang,
+  "upper-mustang-trek-14-days": trekMustang,
   "upper-dolpo-trek": trekDolpo,
   "dhaulagiri-circuit-trek": trekMakalu,
   "kanchenjunga-base-camp-trek": trekKanchenjunga,
@@ -94,8 +96,27 @@ export const heroForTrip = (slug: string, dbHero?: string): string => {
       }
     } catch { /* noop */ }
   }
-  if (dbHero) return dbHero;
-  return map[slug] || heroFallback;
+  if (dbHero && dbHero.trim().length > 0) return dbHero;
+  
+  const norm = (slug || "").toLowerCase();
+  if (map[norm]) return map[norm];
+
+  // Keyword fallbacks
+  if (norm.includes("mustang")) return trekMustang;
+  if (norm.includes("everest") || norm.includes("ebc")) return trekEverest;
+  if (norm.includes("annapurna") || norm.includes("abc")) return trekAnnapurna;
+  if (norm.includes("langtang")) return trekLangtang;
+  if (norm.includes("manaslu")) return trekManaslu;
+  if (norm.includes("mardi")) return trekMardi;
+  if (norm.includes("gokyo")) return trekGokyo;
+  if (norm.includes("poon")) return trekPoonhill;
+  if (norm.includes("kanchenjunga")) return trekKanchenjunga;
+  if (norm.includes("island")) return trekIslandPeak;
+  if (norm.includes("mera")) return trekMeraPeak;
+  if (norm.includes("lobuche")) return trekLobuche;
+  if (norm.includes("dolpo") || norm.includes("dolpa")) return trekDolpo;
+
+  return heroFallback;
 };
 
 export const isVideoUrl = (url: string): boolean =>

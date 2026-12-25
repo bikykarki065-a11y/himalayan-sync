@@ -13,6 +13,10 @@ import { useSocialLinks, type SocialLink } from "@/hooks/useSocialLinks";
 import SocialIcon, { resolveIconName } from "@/components/SocialIcon";
 
 const platformPresets = [
+  { name: "TripAdvisor", icon: "Award" },
+  { name: "Google Reviews", icon: "Star" },
+  { name: "Bookmundi", icon: "Globe" },
+  { name: "Trustpilot", icon: "Shield" },
   { name: "Facebook", icon: "Facebook" },
   { name: "Facebook Group", icon: "Users" },
   { name: "WhatsApp", icon: "MessageCircle" },
@@ -23,7 +27,6 @@ const platformPresets = [
   { name: "Threads", icon: "AtSign" },
   { name: "Pinterest", icon: "Image" },
 ];
-
 
 const AdminSocial = () => {
   const { links, loading } = useSocialLinks(true);
@@ -42,7 +45,7 @@ const AdminSocial = () => {
     setEditTarget(link);
   };
 
-  const usePreset = (p: { name: string; icon: string }) => {
+  const applyPreset = (p: { name: string; icon: string }) => {
     setForm((f) => ({ ...f, platform_name: p.name, icon_name: p.icon }));
   };
 
@@ -210,7 +213,7 @@ const AdminSocial = () => {
                   {platformPresets.map((p) => (
                     <button
                       key={p.name}
-                      onClick={() => usePreset(p)}
+                      onClick={() => applyPreset(p)}
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs bg-white/5 hover:bg-accent/10 hover:text-accent border border-white/10 hover:border-accent/30 transition"
                     >
                       <SocialIcon name={p.icon} className="h-3.5 w-3.5" />

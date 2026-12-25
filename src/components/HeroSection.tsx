@@ -48,7 +48,7 @@ const HeroSection = () => {
   };
 
   return (
-    <section className="relative h-[60vh] md:h-[80vh] lg:h-screen min-h-[420px] md:min-h-[600px] lg:min-h-[700px] max-h-[1200px] overflow-hidden">
+    <section className="relative h-[70svh] md:h-[82svh] lg:h-[calc(100svh-5rem)] min-h-[460px] md:min-h-[600px] lg:min-h-[660px] max-h-[1100px] overflow-hidden">
       {/* Background Image with Ken Burns */}
       <motion.div
         className="absolute inset-0"

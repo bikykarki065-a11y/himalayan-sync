@@ -86,6 +86,10 @@ export type Database = {
           sort_order: number
           title: string
           updated_at: string
+          gallery: Json | null
+          itinerary: Json | null
+          day_summaries: Json | null
+          overview_text: string | null
         }
         Insert: {
           best_season?: string | null
@@ -111,6 +115,10 @@ export type Database = {
           sort_order?: number
           title: string
           updated_at?: string
+          gallery?: Json | null
+          itinerary?: Json | null
+          day_summaries?: Json | null
+          overview_text?: string | null
         }
         Update: {
           best_season?: string | null
@@ -136,6 +144,10 @@ export type Database = {
           sort_order?: number
           title?: string
           updated_at?: string
+          gallery?: Json | null
+          itinerary?: Json | null
+          day_summaries?: Json | null
+          overview_text?: string | null
         }
         Relationships: [
           {
@@ -189,6 +201,51 @@ export type Database = {
           tags?: string[] | null
           title?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      blogs: {
+        Row: {
+          id: string
+          title: string
+          slug: string
+          category: string
+          excerpt: string
+          content: string
+          cover_image: string | null
+          read_time: string | null
+          author: string | null
+          is_published: boolean
+          published_at: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          title: string
+          slug: string
+          category: string
+          excerpt: string
+          content: string
+          cover_image?: string | null
+          read_time?: string | null
+          author?: string | null
+          is_published?: boolean
+          published_at?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          title?: string
+          slug?: string
+          category?: string
+          excerpt?: string
+          content?: string
+          cover_image?: string | null
+          read_time?: string | null
+          author?: string | null
+          is_published?: boolean
+          published_at?: string | null
+          created_at?: string
         }
         Relationships: []
       }
@@ -731,6 +788,42 @@ export type Database = {
         }
         Relationships: []
       }
+      treks: {
+        Row: {
+          id: string
+          slug: string
+          title: string
+          overview_text: string | null
+          gallery: Json | null
+          itinerary: Json | null
+          day_summaries: Json | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          slug: string
+          title: string
+          overview_text?: string | null
+          gallery?: Json | null
+          itinerary?: Json | null
+          day_summaries?: Json | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          slug?: string
+          title?: string
+          overview_text?: string | null
+          gallery?: Json | null
+          itinerary?: Json | null
+          day_summaries?: Json | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       trust_badges: {
         Row: {
           created_at: string
@@ -787,40 +880,55 @@ export type Database = {
       }
       video_reviews: {
         Row: {
-          allow_fullscreen: boolean
-          client_name: string | null
-          created_at: string
-          description: string | null
           id: string
+          title: string
+          client_name: string | null
+          destination: string | null
+          video_url: string
+          youtube_id: string | null
+          thumbnail_url: string | null
+          description: string | null
+          rating: number | null
+          is_fullscreen: boolean
+          allow_fullscreen: boolean
           is_visible: boolean
           sort_order: number
-          title: string
+          created_at: string
           updated_at: string
-          video_url: string
         }
         Insert: {
-          allow_fullscreen?: boolean
-          client_name?: string | null
-          created_at?: string
-          description?: string | null
           id?: string
+          title: string
+          client_name?: string | null
+          destination?: string | null
+          video_url: string
+          youtube_id?: string | null
+          thumbnail_url?: string | null
+          description?: string | null
+          rating?: number | null
+          is_fullscreen?: boolean
+          allow_fullscreen?: boolean
           is_visible?: boolean
           sort_order?: number
-          title: string
+          created_at?: string
           updated_at?: string
-          video_url: string
         }
         Update: {
-          allow_fullscreen?: boolean
-          client_name?: string | null
-          created_at?: string
-          description?: string | null
           id?: string
+          title?: string
+          client_name?: string | null
+          destination?: string | null
+          video_url?: string
+          youtube_id?: string | null
+          thumbnail_url?: string | null
+          description?: string | null
+          rating?: number | null
+          is_fullscreen?: boolean
+          allow_fullscreen?: boolean
           is_visible?: boolean
           sort_order?: number
-          title?: string
+          created_at?: string
           updated_at?: string
-          video_url?: string
         }
         Relationships: []
       }

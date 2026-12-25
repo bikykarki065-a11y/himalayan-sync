@@ -50,7 +50,7 @@ html {
     --heritage-slate: 210 13% 50%;       /* #708090 Slate Gray — active card */
     --heritage-forest: 120 61% 34%;      /* #228B22 Forest Green — new uploads */
 
-    --gradient-hero: linear-gradient(180deg, hsla(215, 28%, 10%, 0.6) 0%, hsla(215, 28%, 10%, 0.3) 50%, hsla(215, 28%, 10%, 0.7) 100%);
+    --gradient-hero: linear-gradient(180deg, hsla(215, 28%, 10%, 0.58) 0%, hsla(215, 28%, 10%, 0.34) 38%, hsla(215, 28%, 10%, 0.44) 68%, hsla(215, 28%, 10%, 0.74) 100%);
     --gradient-teal: linear-gradient(135deg, hsl(174, 78%, 26%), hsl(174, 78%, 36%));
     --gradient-warm: linear-gradient(135deg, hsl(24, 94%, 53%), hsl(24, 94%, 63%));
 
@@ -76,11 +76,17 @@ html {
 
   html, body {
     @apply w-full max-w-full;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   #root {
-    @apply w-full max-w-full overflow-x-hidden;
+    @apply w-full max-w-full;
+    overflow-x: clip;
+  }
+
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
   }
 
   body {

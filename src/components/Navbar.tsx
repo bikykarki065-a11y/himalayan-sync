@@ -5,12 +5,12 @@ import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
 import CustomizeTripModal from "@/components/CustomizeTripModal";
 import BrochureModal from "@/components/BrochureModal";
-import logoAsset from "@/assets/logo.jpg.asset.json";
+import logoImg from "@/assets/logo.jpg";
 
-type LinkItem = { label: string; href: string };
+type LinkItem = { label: string; href: string; target?: string; rel?: string };
 type SubGroup = { subheading: string; items: LinkItem[] };
 type Column = { heading: string; items?: LinkItem[]; groups?: SubGroup[] };
-type Category = { name: string; items: LinkItem[] };
+type Category = { name: string; badge?: string; items: LinkItem[] };
 type NavItem = {
   label: string;
   href: string;
@@ -29,23 +29,32 @@ const slugify = (s: string) =>
 const PARTNER_WHATSAPP =
   "https://wa.me/9779808775138?text=Namaste!%20I%20am%20interested%20in%20partnering%20with%20Himalayan%20Sync.";
 
-/** Renders an external anchor for absolute URLs, otherwise a router Link. */
+/** Renders an external anchor for absolute URLs or target="_blank", otherwise a router Link. */
 const SmartLink = ({
   to,
   children,
+  target,
+  rel,
   ...rest
-}: { to: string; children: React.ReactNode } & React.AnchorHTMLAttributes<HTMLAnchorElement>) =>
-  /^https?:\/\//.test(to) ? (
-    <a href={to} target="_blank" rel="noopener noreferrer" {...rest}>
-      {children}
-    </a>
-  ) : (
-    <Link to={to} {...rest}>
+}: { to: string; children: React.ReactNode; target?: string; rel?: string } & React.AnchorHTMLAttributes<HTMLAnchorElement>) => {
+  const isExternal = /^https?:\/\//.test(to) || target === "_blank";
+  if (isExternal) {
+    return (
+      <a href={to} target={target || "_blank"} rel={rel || "noopener noreferrer"} {...rest}>
+        {children}
+      </a>
+    );
+  }
+  return (
+    <Link to={to} target={target} rel={rel} {...rest}>
       {children}
     </Link>
   );
+};
 
-const trek = (label: string): LinkItem => ({ label, href: `/treks/${slugify(label)}` });
+const trek = (item: string | LinkItem): LinkItem =>
+  typeof item === "string" ? { label: item, href: `/treks/${slugify(item)}` } : item;
+
 const company = (label: string, slug?: string): LinkItem => ({ label, href: `/company/${slug ?? slugify(label)}` });
 
 // Dedupe by href, preserving first occurrence
@@ -70,26 +79,27 @@ const nepalCategories: Category[] = [
       "Everest Base Camp with Island Peak – 19 Days",
       "Everest Three Passes Trek – 20 Days",
       "Everest High Passes and Island Peak – 23 Days",
-      "Classical Everest Base Camp Trek – 21 Days",
       "Langtang Valley Trek – 10 Days",
       "Langtang Valley Ganja La Pass Trek – 14 Days",
       "Langtang Helambu Trek – 17 Days",
-      "Ghorepani Poon Hill Trek – 9 Days",
-      "Mardi Himal Trek – 10 Days",
+      { label: "Ghorepani Poon Hill Trek – 5 Days", href: "/nepal/treks/ghorepani-poon-hill-trek-5-days" },
+      { label: "Mardi Himal Trek – 7 Days", href: "/nepal/treks/mardi-himal-trek-7-days" },
       "Khopra Danda Trek – 11 Days",
       "Annapurna Base Camp Trek – 13 Days",
       "Short Annapurna Base Camp Trek – 10 Days",
+      { label: "Annapurna Base Camp North Trek", href: "/treks/abc-north" },
       "Annapurna Circuit Trek – 16 Days",
       "Annapurna Circuit with Tilicho Lake Trek – 17 Days",
       "Nar Phu Valley Trek with Annapurna Circuit – 17 Days",
-      "Himalayan Highlights – 13 Days",
       "Manaslu Circuit Trek – 15 Days",
       "Tsum Valley Trek – 16 Days",
-      "Manaslu Tsum Valley Trek – 21 Days",
+      { label: "Manaslu Tsum Valley Trek – 19 Days", href: "/nepal/treks/manaslu-tsum-valley-trek-19-days" },
+      { label: "Tashi Lapcha Pass Trek", href: "/treks/tashi-lapcha-pass-trek" },
+      { label: "Makalu Base Camp Trek – 18 Days", href: "/treks/makalu-base-camp-trek-18-days" },
+      { label: "Kanchenjunga Base Camp Trek", href: "/treks/kanchenjunga-base-camp-trek" },
       "Upper Mustang Trek (Drive & Trek) – 16 Days",
       "Dhaulagiri Circuit Trek – 20 Days",
       "Upper Dolpo Trek – 25 Days",
-      "Kanchenjunga Base Camp Trek – 22 Days",
       "Shivapuri-Chisapani Trek – 4 Days",
     ].map(trek),
   },
@@ -102,12 +112,23 @@ const nepalCategories: Category[] = [
       "Everest Base Camp and Lobuche East – 18 Days",
       "Tent Peak Climbing with Annapurna Base Camp – 18 Days",
       "Pisang Peak and Thorung La Pass – 21 Days",
+      "Chulu West Peak Climbing – 18 Days",
+      "Chulu East Peak Climbing – 17 Days",
+      "Kyajo Ri Peak Climbing – 17 Days",
+      "Pachermo Peak Climbing – 18 Days",
       "Ama Dablam Expedition – 29 Days",
     ].map(trek),
   },
   {
     name: "Luxury Treks",
-    items: ["Luxury Everest Base Camp", "Luxury Annapurna View"].map(trek),
+    items: [
+      "Luxury Everest Base Camp",
+      "Luxury Annapurna View",
+      "Luxury Gokyo & Renjo La Pass Trek",
+      "Luxury Upper Dolpo Trek",
+      "Luxury Annapurna Circuit with Tilicho Lake Trek",
+      "Luxury Annapurna Circuit Trek",
+    ].map(trek),
   },
   {
     name: "Cultural Tour and Sightseeing",
@@ -116,6 +137,9 @@ const nepalCategories: Category[] = [
       "Glimpses of Kathmandu & Nagarkot – 5 Days",
       "Kathmandu and Pokhara Unveiled – 5 Days",
       "Discover Kathmandu – 5 Days",
+      "Lumbini Heritage Tour – 3 Days",
+      "Bandipur & Tansen Cultural Tour – 4 Days",
+      "Janakpur Religious & Cultural Tour – 3 Days",
       "Glimpse of Nepal – 8 Days",
       "Nepal Heritage Tour – 10 Days",
       "Nepal Adventure Tour – 11 Days",
@@ -159,6 +183,9 @@ const nepalCategories: Category[] = [
       "Paragliding in Nepal (Pokhara) – 1 Day",
       "Langtang Heli Sightseeing – 1 Day",
       "Trishuli River Rafting – 1 Day",
+      "Bungee Jumping & Canyon Swing (Kushma / The Last Resort) – 1 Day",
+      "Zip-lining (Pokhara / Dhulikhel) – 1 Day",
+      "Pokhara Valley Mountain Biking – 1 Day",
     ].map(trek),
   },
   {
@@ -174,6 +201,11 @@ const nepalCategories: Category[] = [
     items: [
       "Arupokhari School Volunteer Program – 14 Days",
       "Rebuild Home Volunteer Program – 9 Days",
+      "Himalayan Community School Teaching & Youth Mentorship – 14 Days",
+      "Rural Health & Sanitation Trust Support Program – 10 Days",
+      "Women's Empowerment & Micro-Enterprise Trust Initiative – 12 Days",
+      "Monastery English & Eco-Education Volunteer Program – 14 Days",
+      "Sustainable Village Water & Trail Conservation Project – 10 Days",
     ].map(trek),
   },
   {
@@ -251,6 +283,110 @@ const bhutanCategories: Category[] = [
   },
 ].map((c) => ({ name: c.name, items: dedupe(c.items) }));
 
+const tibetCategories: Category[] = [
+  {
+    name: "Cultural Tour and Sightseeing",
+    badge: "🟧",
+    items: [
+      { label: "Lhasa Tour from Kathmandu – 10 Days", href: "/tibet/tours/lhasa-tour-from-kathmandu-10-days" },
+      { label: "Lhasa Overland Tour from Kathmandu – 8 Days", href: "/tibet/tours/lhasa-overland-tour-from-kathmandu-8-days" },
+      { label: "Kathmandu to Lhasa Overland Tour – 7 Days", href: "/tibet/tours/kathmandu-to-lhasa-overland-tour-7-days" },
+      { label: "Tibet Tour with Everest Base Camp – 8 Days", href: "/tibet/tours/tibet-tour-with-everest-base-camp-8-days" },
+      { label: "Kailash Mansarovar Yatra – 16 Days", href: "/tibet/tours/kailash-mansarovar-yatra-16-days" },
+    ],
+  },
+  {
+    name: "Trekking in Tibet",
+    badge: "🟧",
+    items: [
+      { label: "Tibet Advance Everest Base Camp Trek – 15 Days", href: "/tibet/treks/tibet-advance-everest-base-camp-trek-15-days" },
+      { label: "Ganden to Samye Trekking – 12 Days", href: "/tibet/treks/ganden-to-samye-trekking-12-days" },
+      { label: "Mount Kailash Kora Trek – 14 Days", href: "/tibet/treks/mount-kailash-kora-trek-14-days" },
+    ],
+  },
+  {
+    name: "Cycling and Mountain Biking",
+    badge: "🟧",
+    items: [
+      { label: "Everest Base Camp Biking Tour – 20 Days", href: "/tibet/biking/everest-base-camp-biking-tour-20-days" },
+      { label: "Lhasa to Kathmandu Mountain Bike Tour – 15 Days", href: "/tibet/biking/lhasa-to-kathmandu-mountain-bike-tour-15-days" },
+    ],
+  },
+  {
+    name: "Multi Country Tours",
+    badge: "🟧",
+    items: [
+      { label: "Nepal and Tibet Tour – 15 Days", href: "/multi-country/nepal-and-tibet-tour-15-days" },
+      { label: "Nepal, Tibet and Bhutan Tour – 20 Days", href: "/multi-country/nepal-tibet-and-bhutan-tour-20-days" },
+      { label: "Ultimate Himalayan Journey (Nepal, Tibet, Bhutan & India) – 25 Days", href: "/multi-country/ultimate-himalayan-journey-25-days" },
+    ],
+  },
+];
+
+const indiaCategories: Category[] = [
+  {
+    name: "Trekking in India",
+    badge: "🏔️",
+    items: [
+      { label: "Markha Valley Trek – 9 Days", href: "/india/treks/markha-valley-trek-9-days" },
+      { label: "Roopkund Trek – 8 Days", href: "/india/treks/roopkund-trek-8-days" },
+      { label: "Sandakphu Trek – 7 Days", href: "/india/treks/sandakphu-trek-7-days" },
+      { label: "Sikkim Goecha La Trek – 11 Days", href: "/india/treks/sikkim-goecha-la-trek-11-days" },
+      { label: "Kashmir Great Lakes Trek – 8 Days", href: "/india/treks/kashmir-great-lakes-trek-8-days" },
+      { label: "Pin Parvati Pass Trek – 12 Days", href: "/india/treks/pin-parvati-pass-trek-12-days" },
+    ],
+  },
+  {
+    name: "Climbing and Expedition (Peak Climbing)",
+    badge: "🧗",
+    items: [
+      { label: "Stok Kangri Climb – 12 Days (Subject to permission rules)", href: "/india/expeditions/stok-kangri-climb-12-days" },
+      { label: "Friendship Peak Climbing – 8 Days", href: "/india/expeditions/friendship-peak-climbing-8-days" },
+      { label: "Mount Nun Expedition (7,135m) – 20 Days", href: "/india/expeditions/mount-nun-expedition-20-days" },
+      { label: "Kang Yatse II Peak Climbing – 11 Days", href: "/india/expeditions/kang-yatse-2-peak-climbing-11-days" },
+      { label: "Mount Satopanth Expedition (7,075m) – 22 Days", href: "/india/expeditions/mount-satopanth-expedition-22-days" },
+    ],
+  },
+  {
+    name: "Cultural Tour and Sightseeing",
+    badge: "🏛️",
+    items: [
+      { label: "Golden Triangle Tour (Delhi, Agra, Jaipur) – 6 Days", href: "/india/tours/golden-triangle-tour-6-days" },
+      { label: "Royal Rajasthan Cultural Heritage Tour – 10 Days", href: "/india/tours/royal-rajasthan-cultural-heritage-tour-10-days" },
+      { label: "Varanasi Spiritual & Ganges Tour – 5 Days", href: "/india/tours/varanasi-spiritual-ganges-tour-5-days" },
+      { label: "Kerala Backwaters & Culture Tour – 7 Days", href: "/india/tours/kerala-backwaters-culture-tour-7-days" },
+      { label: "Ladakh Cultural & Monasteries Tour – 6 Days", href: "/india/tours/ladakh-cultural-monasteries-tour-6-days" },
+    ],
+  },
+  {
+    name: "Luxury Tours",
+    badge: "👑",
+    items: [
+      { label: "Luxury Rajasthan Palace Tour – 8 Days", href: "/india/luxury/luxury-rajasthan-palace-tour-8-days" },
+      { label: "Himalayan Luxury Wellness & Spa Retreat (Ananda) – 6 Days", href: "/india/luxury/himalayan-luxury-wellness-spa-retreat-6-days" },
+      { label: "Luxury Houseboat & Wildlife Tour (Kerala) – 7 Days", href: "/india/luxury/luxury-houseboat-wildlife-tour-kerala-7-days" },
+    ],
+  },
+  {
+    name: "Day Trips",
+    badge: "☀️",
+    items: [
+      { label: "Taj Mahal & Agra Fort Day Trip (From Delhi) – 1 Day", href: "/india/day-trips/taj-mahal-agra-fort-day-trip-1-day" },
+      { label: "Old and New Delhi Private City Tour – 1 Day", href: "/india/day-trips/old-new-delhi-private-city-tour-1-day" },
+      { label: "Jaipur Instagrammable Forts Tour – 1 Day", href: "/india/day-trips/jaipur-instagrammable-forts-tour-1-day" },
+    ],
+  },
+  {
+    name: "Multi Country Tours (Specialty)",
+    badge: "🌏",
+    items: [
+      { label: "Nepal, Tibet & Bhutan Wonders – 15 Days", href: "/multi-country/nepal-tibet-bhutan-wonders-15-days" },
+      { label: "Sacred Himalayan Journey (Nepal & India) – 12 Days", href: "/multi-country/sacred-himalayan-journey-nepal-india-12-days" },
+      { label: "Buddhist Circuit Mega Tour (Nepal & India) – 14 Days", href: "/multi-country/buddhist-circuit-mega-tour-nepal-india-14-days" },
+    ],
+  },
+];
+
 const navLinks: NavItem[] = [
   {
     label: "Nepal",
@@ -264,51 +400,13 @@ const navLinks: NavItem[] = [
   },
   {
     label: "Tibet",
-    href: "/treks/lhasa-tour-from-kathmandu-10-days",
-    categories: [
-      {
-        name: "Cultural Tour and Sightseeing",
-        items: [
-          "Lhasa Tour from Kathmandu – 10 Days",
-          "Lhasa Overland Tour from Kathmandu – 13 Days",
-          "Kathmandu to Lhasa Overland Tour with EBC – 15 Days",
-          "Tibet Tour with Everest Base Camp via Lhasa – 15 Days",
-          "Kailash Mansarovar Yatra – 16 Days",
-        ].map(trek),
-      },
-      {
-        name: "Trekking in Tibet",
-        items: ["Tibet Advance Everest Base Camp – 21 Days"].map(trek),
-      },
-      {
-        name: "Cycling and Mountain Biking",
-        items: ["Everest Base Camp Biking Tour – 21 Days"].map(trek),
-      },
-      {
-        name: "Multi Country Tours",
-        items: [
-          "Nepal and Tibet – 15 Days",
-          "Nepal, Tibet and Bhutan – 20 Days",
-        ].map(trek),
-      },
-    ].map((c) => ({ name: c.name, items: dedupe(c.items) })),
+    href: "/tibet",
+    categories: tibetCategories,
   },
   {
     label: "India",
-    href: "/treks/region/india",
-    columns: [
-      {
-        heading: "Trekking in India",
-        items: [
-          { label: "Markha Valley Trek – 9 Days", href: "/treks/region/india" },
-          { label: "Stok Kangri Climb – 12 Days", href: "/treks/region/india" },
-          { label: "Roopkund Trek – 8 Days", href: "/treks/region/india" },
-          { label: "Sandakphu Trek – 7 Days", href: "/treks/region/india" },
-          { label: "Sikkim Goecha La Trek – 11 Days", href: "/treks/region/india" },
-          { label: "Browse all India routes", href: "/treks/region/india" },
-        ],
-      },
-    ],
+    href: "/india",
+    categories: indiaCategories,
   },
   {
     label: "Company",
@@ -329,12 +427,13 @@ const navLinks: NavItem[] = [
           { label: "Our Affiliations", href: "/affiliations" },
           { label: "Our Impact & CSR", href: "/our-impact" },
           { label: "Legal Documents & Certificates", href: "/legal-documents" },
-          company("Terms and Conditions", "terms-and-conditions"),
+          { label: "Terms & Conditions", href: "/terms-and-conditions" },
+          { label: "Privacy Policy", href: "/privacy-policy" },
+          { label: "Liability Waiver", href: "/liability-waiver" },
           { label: "Awards & Achievements", href: "/awards" },
           { label: "Our Fleets", href: "/fleets" },
           { label: "Partner with Himalayan Sync", href: PARTNER_WHATSAPP },
           { label: "Sustainability & Responsible Tourism", href: "/sustainability" },
-
           { label: "Contact Us", href: "/contact" },
         ],
       },
@@ -370,6 +469,7 @@ const Navbar = () => {
     setMobileOpen(false);
     setActiveDropdown(null);
     setMobileExpanded(null);
+    setMobileSubExpanded(null);
   }, [location.pathname]);
 
   useEffect(() => {
@@ -380,7 +480,7 @@ const Navbar = () => {
   }, [mobileOpen]);
 
   const isActive = (href: string) =>
-    location.pathname === href || location.pathname.startsWith(href + "/");
+    location.pathname === href || (href !== "/" && location.pathname.startsWith(href + "/"));
 
   return (
     <>
@@ -394,7 +494,7 @@ const Navbar = () => {
           <div className="container relative mx-auto px-6 lg:px-8 flex items-center justify-between py-3 lg:py-4 gap-6">
             <Link to="/" className="flex items-center shrink-0" aria-label="Himalayan Sync — Home">
               <img
-                src={logoAsset.url}
+                src={logoImg}
                 alt="Himalayan Sync — Journeys That Stay With You"
                 className="h-16 w-auto object-contain mix-blend-multiply max-w-full md:h-20"
               />
@@ -402,7 +502,6 @@ const Navbar = () => {
 
             <div className="hidden lg:flex items-center gap-6 lg:gap-8 font-medium text-gray-700 text-sm xl:text-base">
               {navLinks.map((link) => {
-                const isMega = (link.columns?.length ?? 0) > 1 || !!link.categories;
                 const isStandard = !link.categories && (link.columns?.length ?? 0) === 1;
                 const open = activeDropdown === link.label;
                 return (
@@ -419,7 +518,9 @@ const Navbar = () => {
                       }`}
                     >
                       {link.label}
-                      {(link.columns || link.categories) && <ChevronDown className="h-3.5 w-3.5" />}
+                      {(link.columns || link.categories) && (
+                        <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+                      )}
                     </Link>
 
                     <AnimatePresence>
@@ -440,6 +541,8 @@ const Navbar = () => {
                                 <li key={child.href}>
                                   <SmartLink
                                     to={child.href}
+                                    target={child.target}
+                                    rel={child.rel}
                                     className="block px-2 py-1.5 text-sm text-gray-700 hover:text-accent hover:bg-gray-50 rounded-md transition-colors"
                                   >
                                     {child.label}
@@ -492,7 +595,7 @@ const Navbar = () => {
                 );
                 if (!active) return null;
 
-                // Sidebar + multi-column layout for Nepal / Bhutan (categories)
+                // Sidebar + multi-column layout for Nepal / Bhutan / Tibet / India (categories)
                 if (active.categories) {
                   if (!active.categories.length) return null;
                   const catIdx = activeCategory[active.label] ?? 0;
@@ -534,7 +637,10 @@ const Navbar = () => {
                                         : "text-gray-700 hover:text-accent hover:bg-white border-l-2 border-transparent"
                                     }`}
                                   >
-                                    <span className="truncate">{c.name}</span>
+                                    <span className="flex items-center gap-2 truncate">
+                                      {c.badge && <span className="shrink-0">{c.badge}</span>}
+                                      <span className="truncate">{c.name}</span>
+                                    </span>
                                     <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-60" />
                                   </button>
                                 </li>
@@ -545,14 +651,17 @@ const Navbar = () => {
 
                         {/* Right panel — items in responsive grid */}
                         <div className="p-6 max-h-[70vh] overflow-y-auto">
-                          <h4 className="text-[11px] uppercase tracking-[0.18em] font-bold text-accent mb-4 pb-2 border-b border-gray-100">
-                            {currentCat.name}
+                          <h4 className="flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] font-bold text-accent mb-4 pb-2 border-b border-gray-100">
+                            {currentCat.badge && <span>{currentCat.badge}</span>}
+                            <span>{currentCat.name}</span>
                           </h4>
                           <ul className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-1">
                             {currentCat.items.map((child) => (
                               <li key={child.href} className="min-w-0">
                                 <SmartLink
                                   to={child.href}
+                                  target={child.target}
+                                  rel={child.rel}
                                   className="block px-2 py-1.5 text-sm text-gray-700 hover:text-accent hover:bg-gray-50 rounded-md transition-colors truncate"
                                   title={child.label}
                                 >
@@ -602,6 +711,8 @@ const Navbar = () => {
                                     <li key={child.href}>
                                       <SmartLink
                                         to={child.href}
+                                        target={child.target}
+                                        rel={child.rel}
                                         className="block px-2 py-1.5 text-sm text-gray-700 hover:text-accent hover:bg-gray-50 rounded-md transition-colors"
                                       >
                                         {child.label}
@@ -617,6 +728,8 @@ const Navbar = () => {
                                   <li key={child.href}>
                                     <SmartLink
                                       to={child.href}
+                                      target={child.target}
+                                      rel={child.rel}
                                       className="block px-2 py-1.5 text-sm text-gray-700 hover:text-accent hover:bg-gray-50 rounded-md transition-colors"
                                     >
                                       {child.label}
@@ -654,9 +767,8 @@ const Navbar = () => {
               <nav className="flex flex-col gap-1 max-w-md mx-auto w-full">
                 {navLinks.map((link, i) => {
                   const hasChildren = !!link.columns || !!link.categories;
-                  // Build category-like list for mobile (categories or columns)
-                  const mobileSections: { heading: string; items: LinkItem[] }[] = link.categories
-                    ? link.categories.map((c) => ({ heading: c.name, items: c.items }))
+                  const mobileSections: { heading: string; badge?: string; items: LinkItem[] }[] = link.categories
+                    ? link.categories.map((c) => ({ heading: c.name, badge: c.badge, items: c.items }))
                     : (link.columns ?? []).map((col) => ({
                         heading: col.heading,
                         items: [
@@ -701,7 +813,10 @@ const Navbar = () => {
                                           onClick={() => setMobileSubExpanded(subOpen ? null : subKey)}
                                           className="w-full flex items-center justify-between py-2.5 text-[11px] uppercase tracking-[0.2em] font-bold text-accent"
                                         >
-                                          <span>{section.heading}</span>
+                                          <span className="flex items-center gap-1.5">
+                                            {section.badge && <span>{section.badge}</span>}
+                                            <span>{section.heading}</span>
+                                          </span>
                                           <ChevronDown className={`h-4 w-4 transition-transform ${subOpen ? "rotate-180" : ""}`} />
                                         </button>
                                         <AnimatePresence>
@@ -717,6 +832,8 @@ const Navbar = () => {
                                                 <li key={c.href}>
                                                   <SmartLink
                                                     to={c.href}
+                                                    target={c.target}
+                                                    rel={c.rel}
                                                     onClick={() => { setMobileOpen(false); setMobileSubExpanded(null); }}
                                                     className="block py-1 text-sm text-primary-foreground/70 hover:text-accent"
                                                   >
@@ -765,15 +882,6 @@ const Navbar = () => {
                 <a href="tel:+9779808775138" className="flex items-center justify-center gap-2 font-body text-sm text-accent">
                   <Phone className="h-4 w-4" />
                   +977 980-8775138
-                </a>
-                <a
-                  href={WHATSAPP_LINK}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2 font-body text-sm text-[#25D366]"
-                >
-                  <MessageCircle className="h-4 w-4" />
-                  WhatsApp Chat
                 </a>
               </motion.div>
             </div>

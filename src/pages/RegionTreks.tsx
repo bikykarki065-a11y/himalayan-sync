@@ -8,6 +8,7 @@ import WhatsAppButton from "@/components/WhatsAppButton";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { trips as catalogTrips } from "@/data/tripCatalog";
+import { getTrekCardImage } from "@/data/himalayanPhotos";
 
 import trekEverest from "@/assets/trek-everest.jpg";
 
@@ -66,7 +67,7 @@ const RegionTreks = () => {
         .map((t) => ({
           slug: t.slug,
           title: t.title,
-          image: trekEverest,
+          image: getTrekCardImage(t.title, t.slug),
           region: t.region ?? meta.name,
           days: t.days ?? 7,
           price: t.priceFromUSD ?? 0,
@@ -89,7 +90,9 @@ const RegionTreks = () => {
         .map<Card>((a) => ({
           slug: a.slug,
           title: a.title,
-          image: a.main_image || trekEverest,
+          image: (a.main_image && !a.main_image.includes("default-hero") && !a.main_image.includes("placeholder"))
+            ? a.main_image
+            : getTrekCardImage(a.title, a.slug),
           region: a.region || meta.name,
           days: a.duration_days,
           price: Number(a.price_usd),

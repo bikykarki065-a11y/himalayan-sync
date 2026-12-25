@@ -36,6 +36,12 @@ const Newsletter = () => {
     setLoading(true);
     lastSubmitRef.current = now;
 
+    try {
+      const list = JSON.parse(localStorage.getItem("hs_newsletter_subscribers") || "[]");
+      list.unshift({ email: email.trim().toLowerCase(), created_at: new Date().toISOString() });
+      localStorage.setItem("hs_newsletter_subscribers", JSON.stringify(list));
+    } catch {}
+
     const { error } = await supabase
       .from("newsletter_subscribers")
       .insert({ email: email.trim().toLowerCase() });

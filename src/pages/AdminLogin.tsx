@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { tryLocalAdminLogin } from "@/lib/adminBypass";
+import logoImg from "@/assets/logo.jpg";
 
 const AdminLogin = () => {
   const [email, setEmail] = useState("");
@@ -68,8 +69,8 @@ const AdminLogin = () => {
         className="w-full max-w-md"
       >
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-accent/10 border border-accent/20 mb-4">
-            <Mountain className="h-8 w-8 text-accent" />
+          <div className="inline-flex items-center justify-center rounded-2xl bg-white p-2.5 shadow-lg mb-4">
+            <img src={logoImg} alt="Himalayan Sync" className="h-14 w-auto object-contain" />
           </div>
           <h1 className="text-2xl font-bold text-white">Admin Portal</h1>
           <p className="text-gray-400 text-sm mt-1">Sign in to manage adventures</p>

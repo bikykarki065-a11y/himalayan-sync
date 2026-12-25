@@ -48,14 +48,22 @@ import Bhutan from "./pages/Bhutan.tsx";
 import OurImpact from "./pages/OurImpact.tsx";
 import OurImpactDetail from "./pages/OurImpactDetail.tsx";
 import AdminImpact from "./pages/AdminImpact.tsx";
+import AdminCustomizations from "./pages/AdminCustomizations.tsx";
+import AdminCallbacks from "./pages/AdminCallbacks.tsx";
+import AdminNotes from "./pages/AdminNotes.tsx";
+import AdminTeam from "./pages/AdminTeam.tsx";
 import LegalDocuments from "./pages/LegalDocuments.tsx";
 import Awards from "./pages/Awards.tsx";
 import Fleets from "./pages/Fleets.tsx";
 import AdminVideoReviews from "./pages/AdminVideoReviews";
 import VideoReviewsPage from "./pages/VideoReviewsPage";
 import AdminCompanyPages from "./pages/AdminCompanyPages.tsx";
+import PrivacyPolicy from "./pages/PrivacyPolicy.tsx";
+import TermsAndConditions from "./pages/TermsAndConditions.tsx";
+import LiabilityWaiver from "./pages/LiabilityWaiver.tsx";
 import ScrollToTop from "./components/ScrollToTop";
 import ErrorBoundary from "./components/ErrorBoundary";
+import { CurrencyProvider } from "./contexts/CurrencyContext";
 import { Navigate } from "react-router-dom";
 
 
@@ -63,6 +71,7 @@ const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
+    <CurrencyProvider>
     <TooltipProvider>
       <Toaster />
       <Sonner />
@@ -73,7 +82,10 @@ const App = () => (
           <Route path="/" element={<Index />} />
           <Route path="/treks" element={<Treks />} />
           <Route path="/treks/region/:region" element={<RegionTreks />} />
-          <Route path="/treks/:slug" element={<TripPage />} />
+          <Route path="/treks/:slug" element={<TrekDetail />} />
+          <Route path="/nepal/treks/:slug" element={<TrekDetail />} />
+          <Route path="/nepal/:category/:slug" element={<TrekDetail />} />
+          <Route path="/nepal/:slug" element={<TrekDetail />} />
           <Route path="/peak-climbing" element={<PeakClimbing />} />
           <Route path="/cultural-tours" element={<CulturalTours />} />
           <Route path="/destinations" element={<Destinations />} />
@@ -88,6 +100,13 @@ const App = () => (
           <Route path="/our-affiliations" element={<AffiliationsPage />} />
           <Route path="/affiliations" element={<AffiliationsPage />} />
           <Route path="/legal-documents" element={<LegalDocuments />} />
+          <Route path="/company/legal-documents" element={<LegalDocuments />} />
+          <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+          <Route path="/company/privacy-policy" element={<PrivacyPolicy />} />
+          <Route path="/terms-and-conditions" element={<TermsAndConditions />} />
+          <Route path="/company/terms-and-conditions" element={<TermsAndConditions />} />
+          <Route path="/liability-waiver" element={<LiabilityWaiver />} />
+          <Route path="/company/liability-waiver" element={<LiabilityWaiver />} />
           <Route path="/awards" element={<Awards />} />
           <Route path="/fleets" element={<Fleets />} />
           <Route path="/admin/company-pages" element={<AdminCompanyPages />} />
@@ -95,6 +114,14 @@ const App = () => (
           <Route path="/partners" element={<Partners />} />
           <Route path="/bhutan" element={<Bhutan />} />
           <Route path="/bhutan/:category" element={<Bhutan />} />
+          <Route path="/tibet" element={<Navigate to="/treks/region/tibet" replace />} />
+          <Route path="/tibet/:category/:slug" element={<TrekDetail />} />
+          <Route path="/tibet/:slug" element={<TrekDetail />} />
+          <Route path="/india" element={<Navigate to="/treks/region/india" replace />} />
+          <Route path="/india/:category/:slug" element={<TrekDetail />} />
+          <Route path="/india/:slug" element={<TrekDetail />} />
+          <Route path="/multi-country" element={<Navigate to="/treks" replace />} />
+          <Route path="/multi-country/:slug" element={<TrekDetail />} />
           <Route path="/our-impact" element={<OurImpact />} />
           <Route path="/our-impact/:slug" element={<OurImpactDetail />} />
           <Route path="/blog" element={<Blog />} />
@@ -105,6 +132,7 @@ const App = () => (
           <Route path="/payment-pending" element={<PaymentPending />} />
           <Route path="/book/:slug" element={<BookingPage />} />
           <Route path="/checkout/:slug" element={<Checkout />} />
+          <Route path="/checkout" element={<Checkout />} />
           <Route path="/trips/:slug" element={<TripPage />} />
           <Route path="/regions/:slug" element={<RegionPage />} />
           <Route path="/company/video-reviews" element={<VideoReviewsPage />} />
@@ -121,13 +149,19 @@ const App = () => (
           <Route path="/admin/staff" element={<AdminStaff />} />
           <Route path="/admin/settings" element={<AdminSettings />} />
           <Route path="/admin/bookings" element={<AdminBookings />} />
+          <Route path="/admin/customizations" element={<AdminCustomizations />} />
+          <Route path="/admin/callbacks" element={<AdminCallbacks />} />
           <Route path="/admin/payments" element={<AdminPayments />} />
           <Route path="/admin/subscribers" element={<AdminSubscribers />} />
           <Route path="/admin/social" element={<AdminSocial />} />
+          <Route path="/admin/social-links" element={<AdminSocial />} />
+          <Route path="/admin/team" element={<AdminTeam />} />
+          <Route path="/admin/alpine-guides" element={<AdminTeam />} />
           <Route path="/admin/representatives" element={<AdminRepresentatives />} />
-          <Route path="/admin/alpine-guides" element={<AdminAlpineGuides />} />
           <Route path="/admin/video-reviews" element={<AdminVideoReviews />} />
           <Route path="/admin/impact" element={<AdminImpact />} />
+          <Route path="/admin/initiatives" element={<AdminImpact />} />
+          <Route path="/admin/notes" element={<AdminNotes />} />
           {import.meta.env.DEV && (
             <Route path="/dev/payment-test" element={<DevPaymentTest />} />
           )}
@@ -136,6 +170,7 @@ const App = () => (
         </ErrorBoundary>
       </BrowserRouter>
     </TooltipProvider>
+    </CurrencyProvider>
   </QueryClientProvider>
 );
 

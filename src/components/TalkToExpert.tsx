@@ -5,6 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 
+import { supabase } from "@/integrations/supabase/client";
+
 const WHATSAPP = "9779808775138";
 const PHONE = "+9779808775138";
 
@@ -12,17 +14,40 @@ const TalkToExpert = () => {
   const [sent, setSent] = useState(false);
   const [form, setForm] = useState({ name: "", email: "", message: "" });
 
-  const onSubmit = (e: React.FormEvent) => {
+  const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name || !form.email) {
       toast.error("Please add your name and email so we can reply.");
       return;
     }
+    const createdAt = new Date().toISOString();
+    const payload = {
+      id: `cb-${Date.now()}`,
+      name: form.name.trim(),
+      email: form.email.trim().toLowerCase(),
+      phone: PHONE,
+      message: form.message.trim(),
+      status: "Pending Callback",
+      created_at: createdAt,
+    };
+
     try {
-      const list = JSON.parse(localStorage.getItem("expert_inquiries") || "[]");
-      list.push({ ...form, at: new Date().toISOString() });
+      const list = JSON.parse(localStorage.getItem("hs_callback_requests") || "[]");
+      list.unshift(payload);
+      localStorage.setItem("hs_callback_requests", JSON.stringify(list));
       localStorage.setItem("expert_inquiries", JSON.stringify(list));
-    } catch { /* ignore */ }
+    } catch {}
+
+    try {
+      await (supabase.from as any)("callback_requests").insert([{
+        name: form.name.trim(),
+        email: form.email.trim().toLowerCase(),
+        message: form.message.trim(),
+        status: "Pending Callback",
+        created_at: createdAt,
+      }]);
+    } catch {}
+
     setSent(true);
     toast.success("Thanks! An expert will reach out within 2 hours.");
   };
@@ -30,9 +55,9 @@ const TalkToExpert = () => {
   return (
     <section className="py-20 lg:py-28 bg-secondary/30 overflow-hidden">
       <div className="container mx-auto px-4 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-16 items-start">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-16 items-stretch">
           {/* Left: Pitch + direct channels */}
-          <div>
+          <div className="flex flex-col justify-center">
             <p className="font-body text-sm uppercase tracking-[0.3em] text-accent font-medium mb-4">
               Trip Designers
             </p>
@@ -92,7 +117,7 @@ const TalkToExpert = () => {
           </div>
 
           {/* Right: Micro form */}
-          <div className="bg-card border border-border rounded-2xl p-5 sm:p-6 md:p-8 shadow-lg w-full max-w-full overflow-hidden">
+          <div className="bg-card border border-border rounded-3xl p-8 md:p-10 shadow-lg w-full max-w-full overflow-hidden flex flex-col justify-center">
             {sent ? (
               <div className="text-center py-10">
                 <CheckCircle2 className="h-16 w-16 text-emerald-500 mx-auto mb-4" />

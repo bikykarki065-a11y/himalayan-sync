@@ -39,15 +39,15 @@ const OurImpact = () => {
             {events.map((e) => (
               <Link key={e.id} to={`/our-impact/${e.slug}`}
                 className="group rounded-2xl overflow-hidden bg-white border border-gray-100 shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition-all">
-                <div className="aspect-[4/3] bg-gray-100 overflow-hidden">
-                  {e.featured_image ? (
-                    <img src={e.featured_image} alt={e.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-gray-400">
-                      <HeartHandshake className="h-8 w-8" />
-                    </div>
-                  )}
+                <div className="aspect-[4/3] bg-gray-100 overflow-hidden rounded-t-2xl">
+                  <img
+                    src={e.featured_image || "/himalayan-sync-photo/default-hero.jpg"}
+                    alt={e.title}
+                    onError={(evt) => {
+                      evt.currentTarget.src = "/himalayan-sync-photo/default-hero.jpg";
+                    }}
+                    className="h-48 w-full object-cover rounded-t-2xl group-hover:scale-105 transition-transform duration-500"
+                  />
                 </div>
                 <div className="p-5">
                   <span className="inline-block text-[11px] font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-100 px-2.5 py-1 rounded-full">

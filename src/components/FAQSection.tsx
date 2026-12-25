@@ -1,14 +1,46 @@
+import { ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { HelpCircle } from "lucide-react";
 
-const faqs = [
+interface FAQItem {
+  q: string;
+  a: ReactNode;
+}
+
+const faqs: FAQItem[] = [
   {
     q: "How fit do I need to be for a Himalayan trek?",
     a: "Most teahouse treks (Everest Base Camp, Annapurna Circuit) require moderate cardiovascular fitness — being comfortable walking 5–7 hours a day with a daypack. We recommend 8–12 weeks of hill walking and stair training beforehand. Our team grades every trip Easy → Challenging so you can match your level.",
   },
   {
-    q: "What is your booking and cancellation policy?",
-    a: "A 20% deposit confirms your trip. The balance is due 30 days before departure. Cancellations 30+ days out receive a full refund (less the deposit). Inside 30 days we offer a free re-book within 12 months. Full terms appear at checkout.",
+    q: "What is the booking and cancellation policy?",
+    a: (
+      <div className="space-y-3 font-body text-sm leading-relaxed text-muted-foreground">
+        <p>A deposit is required to confirm your booking.</p>
+        <p>
+          <strong className="text-foreground">For Nepal trips:</strong> A 20% non-refundable deposit is required at the time of booking. If you cancel 20 days or more before departure, 20% of the total trip cost will be retained and the remaining amount will be refunded. Cancellations made less than 20 days before departure are fully non-refundable.
+        </p>
+        <p>
+          <strong className="text-foreground">For Bhutan &amp; Tibet trips:</strong> A 30% non-refundable deposit is required at the time of booking. If you cancel 30 days or more before departure, 30% of the total trip cost will be retained and the remaining amount will be refunded. Cancellations made less than 30 days before departure are fully non-refundable.
+        </p>
+        <p className="pt-1">
+          For complete information on booking, cancellation, refunds, and rescheduling, please see our{" "}
+          <Link to="/privacy-policy" className="font-semibold text-primary underline hover:text-accent transition-colors">
+            Privacy Policy
+          </Link>
+          ,{" "}
+          <Link to="/terms-and-conditions" className="font-semibold text-primary underline hover:text-accent transition-colors">
+            Terms and Conditions
+          </Link>
+          , and{" "}
+          <Link to="/liability-waiver" className="font-semibold text-primary underline hover:text-accent transition-colors">
+            Liability Waiver
+          </Link>
+          .
+        </p>
+      </div>
+    ),
   },
   {
     q: "Do I need travel insurance?",

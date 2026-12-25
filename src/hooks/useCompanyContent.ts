@@ -18,19 +18,47 @@ const withTimeout = <T,>(promise: Promise<T>, ms = 6000): Promise<T | null> =>
     new Promise<null>((resolve) => setTimeout(() => resolve(null), ms)),
   ]);
 
+const LOCAL_PREFIX = "hs_company_";
+
+export function getLocalCompanyRows<T>(table: string, fallback: T[]): T[] {
+  if (typeof window === "undefined") return fallback;
+  try {
+    const raw = localStorage.getItem(`${LOCAL_PREFIX}${table}`);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as T[]) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function saveLocalCompanyRows<T>(table: string, rows: T[]): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(`${LOCAL_PREFIX}${table}`, JSON.stringify(rows));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
 async function safeSelect<T>(table: string, fallback: T[]): Promise<T[]> {
+  const localFallback = getLocalCompanyRows<T>(table, fallback);
   try {
     const res = await withTimeout(
       (supabase.from as any)(table).select("*").order("sort_order", { ascending: true }),
     );
-    if (!res) return fallback;
+    if (!res) return localFallback;
     const { data, error } = res as { data: any[] | null; error: unknown };
     if (error) throw error;
     const rows = (data ?? []) as any[];
     const visible = rows.filter((r) => r?.is_visible !== false);
-    return visible.length ? (visible as T[]) : fallback;
+    if (visible.length) {
+      saveLocalCompanyRows(table, visible);
+      return visible as T[];
+    }
+    return localFallback;
   } catch {
-    return fallback;
+    return localFallback;
   }
 }
 

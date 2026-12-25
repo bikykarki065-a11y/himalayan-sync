@@ -15,6 +15,8 @@ import {
   useAwards,
   useFleets,
   COMPANY_MEDIA_BUCKET,
+  getLocalCompanyRows,
+  saveLocalCompanyRows,
 } from "@/hooks/useCompanyContent";
 
 type FieldType = "text" | "textarea" | "number" | "image" | "images" | "select";
@@ -217,21 +219,45 @@ const ManageCompanyPages = () => {
     setNewRow(null);
   }, [activeKey, rows.length]);
 
+  const readAsDataUrl = (file: File): Promise<string | null> =>
+    new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : null);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(file);
+    });
+
   const uploadFile = async (file: File, key: string): Promise<string | null> => {
     setBusy(key);
     try {
       const path = `${section.table}/${Date.now()}-${file.name.replace(/\s+/g, "-")}`;
       const { error } = await supabase.storage.from(COMPANY_MEDIA_BUCKET).upload(path, file, { upsert: false });
       if (error) {
+        const localUrl = await readAsDataUrl(file);
+        if (localUrl) {
+          toast.warning("Stored image locally (Supabase storage offline)");
+          return localUrl;
+        }
         toast.error(`Upload failed: ${error.message}`);
         return null;
       }
       const { data } = supabase.storage.from(COMPANY_MEDIA_BUCKET).getPublicUrl(path);
       return data?.publicUrl ?? null;
+    } catch {
+      const localUrl = await readAsDataUrl(file);
+      if (localUrl) {
+        toast.warning("Stored image locally (Supabase storage offline)");
+        return localUrl;
+      }
+      toast.error("Upload failed");
+      return null;
     } finally {
       setBusy(null);
     }
   };
+
+  const isFallbackId = (id?: string) =>
+    !id || /^(f-|m\d+|a\d+|v\d+|local-)/.test(id);
 
   const save = async (row: Row) => {
     const title = row?.[section.titleField];
@@ -244,25 +270,53 @@ const ManageCompanyPages = () => {
         f.type === "number" ? Number(v) || 0 : f.type === "images" ? v ?? [] : v === "" ? null : v ?? null;
     });
 
-    if (row?.id) {
-      const { error } = await (supabase.from as any)(section.table).update(payload).eq("id", row.id);
-      if (error) return toast.error(error.message);
-      toast.success("Updated");
-    } else {
-      const { error } = await (supabase.from as any)(section.table).insert(payload);
-      if (error) return toast.error(error.message);
-      toast.success("Added");
-      setNewRow(null);
+    const currentRows = getLocalCompanyRows<Row>(section.table, rows);
+    const localId = row?.id || `local-${Date.now()}`;
+    const localEntry = { ...row, ...payload, id: localId };
+    const nextLocal = row?.id
+      ? currentRows.map((r) => (r.id === row.id ? localEntry : r))
+      : [...currentRows, localEntry];
+    saveLocalCompanyRows(section.table, nextLocal);
+    queryClient.setQueryData([section.queryKey], nextLocal);
+
+    try {
+      if (row?.id && !isFallbackId(row.id)) {
+        const { error } = await (supabase.from as any)(section.table).update(payload).eq("id", row.id);
+        if (error) throw error;
+        toast.success("Updated");
+      } else {
+        const { error } = await (supabase.from as any)(section.table).insert(payload);
+        if (error) throw error;
+        toast.success(row?.id ? "Saved to database" : "Added");
+        setNewRow(null);
+      }
+      queryClient.invalidateQueries({ queryKey: [section.queryKey] });
+    } catch (err: any) {
+      toast.warning(`Saved locally (Supabase offline: ${err?.message || "network error"})`);
+      if (!row?.id) setNewRow(null);
     }
-    queryClient.invalidateQueries({ queryKey: [section.queryKey] });
   };
 
   const remove = async (id: string) => {
     if (!confirm("Delete this entry? This cannot be undone.")) return;
-    const { error } = await (supabase.from as any)(section.table).delete().eq("id", id);
-    if (error) return toast.error(error.message);
-    toast.success("Deleted");
-    queryClient.invalidateQueries({ queryKey: [section.queryKey] });
+    const currentRows = getLocalCompanyRows<Row>(section.table, rows);
+    const nextLocal = currentRows.filter((r) => r.id !== id);
+    saveLocalCompanyRows(section.table, nextLocal);
+    queryClient.setQueryData([section.queryKey], nextLocal);
+
+    if (isFallbackId(id)) {
+      toast.success("Deleted locally");
+      return;
+    }
+
+    try {
+      const { error } = await (supabase.from as any)(section.table).delete().eq("id", id);
+      if (error) throw error;
+      toast.success("Deleted");
+      queryClient.invalidateQueries({ queryKey: [section.queryKey] });
+    } catch (err: any) {
+      toast.warning(`Deleted locally (Supabase offline: ${err?.message || "network error"})`);
+    }
   };
 
   const renderField = (f: FieldDef, row: Row, rowKey: string, onChange: (next: Row) => void) => {

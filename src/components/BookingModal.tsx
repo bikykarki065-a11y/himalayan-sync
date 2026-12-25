@@ -98,7 +98,9 @@ const BookingModal = ({ isOpen, onClose, preselectedTrek, trekPrice }: BookingMo
   const logBooking = async (method: string) => {
     const priceUSD = trekPrice || 0;
     const priceNPR = Math.round(priceUSD * NPR_RATE);
-    await supabase.from("bookings").insert({
+    const newBooking = {
+      id: `modal-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      reference: `HST-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
       customer_name: formData.name,
       customer_email: formData.email,
       customer_phone: formData.phone,
@@ -109,8 +111,31 @@ const BookingModal = ({ isOpen, onClose, preselectedTrek, trekPrice }: BookingMo
       travelers: formData.travelers,
       special_requests: formData.message || "",
       payment_method: method,
-      status: "pending",
-    });
+      status: "Pending",
+      payment_status: "pending",
+      created_at: new Date().toISOString(),
+    };
+
+    try {
+      const existing = JSON.parse(localStorage.getItem("hs_local_bookings") || "[]");
+      localStorage.setItem("hs_local_bookings", JSON.stringify([newBooking, ...existing]));
+    } catch {}
+
+    try {
+      await supabase.from("bookings").insert({
+        customer_name: formData.name,
+        customer_email: formData.email,
+        customer_phone: formData.phone,
+        trek_name: formData.trek,
+        trek_price_usd: priceUSD,
+        trek_price_npr: priceNPR,
+        travel_date: selectedDate ? format(selectedDate, "yyyy-MM-dd") : null,
+        travelers: formData.travelers,
+        special_requests: formData.message || "",
+        payment_method: method,
+        status: "pending",
+      });
+    } catch {}
   };
 
   const handleConfirmPay = async () => {

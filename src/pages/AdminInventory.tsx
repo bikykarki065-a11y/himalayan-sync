@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Mountain, Plus, Search, Archive, ArchiveRestore, Trash2,
   Edit3, DollarSign, LogOut, Eye, EyeOff, ChevronDown,
-  TrendingUp, Package, MapPin, Filter, Users,
+  TrendingUp, Package, MapPin, Filter, Users, BookOpen,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import AdminLayout from "@/components/AdminLayout";
@@ -22,10 +22,42 @@ import { hasLocalAdminAccess } from "@/lib/adminBypass";
 import { toast } from "sonner";
 import { trips as fallbackTrips } from "@/data/tripCatalog";
 import FileDropzone from "@/components/admin/FileDropzone";
+import TrekEditor from "@/components/admin/TrekEditor";
 import { loadTripExtras, saveTripExtras, TripExtras, defaultTripExtras } from "@/lib/tripExtras";
+import { getLocalTrekData, saveTrekData } from "@/lib/trekManagerStorage";
+
+const ADVENTURE_OVERRIDES_KEY = "hs_adventure_overrides_v1";
+
+function loadAdventureOverrides(): Record<string, any> {
+  try {
+    const raw = localStorage.getItem(ADVENTURE_OVERRIDES_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveAdventureOverride(slugOrId: string, patch: Record<string, any>) {
+  try {
+    const all = loadAdventureOverrides();
+    all[slugOrId] = { ...(all[slugOrId] || {}), ...patch };
+    localStorage.setItem(ADVENTURE_OVERRIDES_KEY, JSON.stringify(all));
+    window.dispatchEvent(new CustomEvent("hs_adventure_updated", { detail: { slug: slugOrId } }));
+  } catch { /* quota */ }
+}
+
+function applyAdventureOverrides(rows: Adventure[]): Adventure[] {
+  const overrides = loadAdventureOverrides();
+  return rows
+    .filter((r) => !overrides[r.slug]?._deleted && !overrides[r.id]?._deleted)
+    .map((r) => ({ ...r, ...(overrides[r.id] || {}), ...(overrides[r.slug] || {}) }));
+}
 
 type Adventure = any;
 type Destination = any;
+
+const countryTabs = ["All", "Nepal", "Bhutan", "Tibet", "India"];
+const subCategoryTabs = ["All", "Treks", "Mountain Climbing", "Peak Climbing", "Cultural Tours", "Other"];
 
 const categories = ["All", "Classic Treks", "Luxury Treks", "Peak Climbing", "Remote Expeditions", "Cultural Tours"];
 
@@ -62,6 +94,8 @@ const AdminInventory = () => {
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("All");
   const [groupFilter, setGroupFilter] = useState<GroupKey>("all");
+  const [countryFilter, setCountryFilter] = useState("All");
+  const [subCategoryFilter, setSubCategoryFilter] = useState("All");
   const [showArchived, setShowArchived] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [accessError, setAccessError] = useState<string | null>(null);
@@ -79,6 +113,7 @@ const AdminInventory = () => {
 
   // Quick edit modal
   const [editTarget, setEditTarget] = useState<Adventure | null>(null);
+  const [trekEditorTarget, setTrekEditorTarget] = useState<Adventure | null>(null);
   const [editForm, setEditForm] = useState({ title: "", category: "", price_usd: "", region: "", region_tag: "", duration_days: "", difficulty: "", max_altitude: "", best_season: "", description: "", stripe_price_id: "", paypal_link: "", manual_payment_info: "", main_image: "", thumbnail_url: "" });
 
   // Gallery items for edit modal: images + video links
@@ -122,19 +157,19 @@ const AdminInventory = () => {
         .order("created_at", { ascending: false });
       if (error) {
         setLoadError(error.message || "Failed to load adventures");
-        if (adventures.length === 0) setAdventures(buildFallbackAdventures());
+        if (adventures.length === 0) setAdventures(applyAdventureOverrides(buildFallbackAdventures()));
       } else if (!data || data.length === 0) {
         // DB reachable but empty — surface the local catalog so the dashboard isn't blank.
-        setAdventures(buildFallbackAdventures());
+        setAdventures(applyAdventureOverrides(buildFallbackAdventures()));
         setLoadError(null);
       } else {
-        setAdventures(data);
+        setAdventures(applyAdventureOverrides(data));
         setLoadError(null);
       }
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Failed to fetch";
       setLoadError(msg);
-      if (adventures.length === 0) setAdventures(buildFallbackAdventures());
+      if (adventures.length === 0) setAdventures(applyAdventureOverrides(buildFallbackAdventures()));
     } finally {
       setLoading(false);
     }
@@ -212,6 +247,33 @@ const AdminInventory = () => {
   const filtered = adventures.filter((a) => {
     if (!showArchived && a.is_archived) return false;
     if (showArchived && !a.is_archived) return false;
+    if (countryFilter !== "All") {
+      const c = countryFilter.toLowerCase();
+      const reg = (a.region || "").toLowerCase();
+      const tag = (a.region_tag || "").toLowerCase();
+      const title = (a.title || "").toLowerCase();
+      if (!reg.includes(c) && !tag.includes(c) && !title.includes(c)) return false;
+    }
+
+    if (subCategoryFilter !== "All") {
+      const cat = (a.category || "").toLowerCase();
+      const title = (a.title || "").toLowerCase();
+      if (subCategoryFilter === "Treks") {
+        if (!cat.includes("trek") && !title.includes("trek")) return false;
+      } else if (subCategoryFilter === "Mountain Climbing") {
+        if ((!cat.includes("climb") && !cat.includes("mountain") && !title.includes("climb")) || cat.includes("peak") || title.includes("peak")) return false;
+      } else if (subCategoryFilter === "Peak Climbing") {
+        if (!cat.includes("peak") && !title.includes("peak")) return false;
+      } else if (subCategoryFilter === "Cultural Tours") {
+        if (!cat.includes("tour") && !cat.includes("cultural") && !title.includes("tour")) return false;
+      } else if (subCategoryFilter === "Other") {
+        const isTrek = cat.includes("trek") || title.includes("trek");
+        const isClimb = cat.includes("climb") || cat.includes("mountain") || title.includes("climb");
+        const isTour = cat.includes("tour") || cat.includes("cultural") || title.includes("tour");
+        if (isTrek || isClimb || isTour) return false;
+      }
+    }
+
     if (!groupMatches(groupFilter, a.category)) return false;
     if (catFilter !== "All" && a.category !== catFilter) return false;
     if (search) {
@@ -242,30 +304,70 @@ const AdminInventory = () => {
   const savePrice = async (id: string) => {
     const val = parseFloat(priceValue);
     if (isNaN(val) || val <= 0) { toast.error("Invalid price"); return; }
-    const { error } = await supabase.from("adventures").update({ price_usd: val }).eq("id", id);
-    if (error) toast.error("Failed to update price");
-    else toast.success("Price updated!");
+    const advTarget = adventures.find((a) => a.id === id);
+    setAdventures((prev) => prev.map((a) => (a.id === id ? { ...a, price_usd: val } : a)));
+    saveAdventureOverride(advTarget?.slug || id, { price_usd: val });
+    if (String(id).startsWith("fallback-")) {
+      toast.success("Price updated locally (offline catalog)");
+      setEditingPrice(null);
+      return;
+    }
+    try {
+      const { error } = await supabase.from("adventures").update({ price_usd: val }).eq("id", id);
+      if (error) toast.warning("Updated locally (Supabase offline: " + error.message + ")");
+      else toast.success("Price updated!");
+    } catch {
+      toast.warning("Price updated locally (Supabase offline)");
+    }
     setEditingPrice(null);
   };
 
   // Archive toggle
   const toggleArchive = async (adv: Adventure) => {
-    const { error } = await supabase.from("adventures").update({ is_archived: !adv.is_archived }).eq("id", adv.id);
-    if (error) toast.error("Failed to update");
-    else toast.success(adv.is_archived ? "Adventure restored!" : "Adventure archived!");
+    const nextArchived = !adv.is_archived;
+    setAdventures((prev) => prev.map((a) => (a.id === adv.id ? { ...a, is_archived: nextArchived } : a)));
+    saveAdventureOverride(adv.slug || adv.id, { is_archived: nextArchived });
+    if (String(adv.id).startsWith("fallback-")) {
+      toast.success(adv.is_archived ? "Restored locally!" : "Archived locally!");
+      return;
+    }
+    try {
+      const { error } = await supabase.from("adventures").update({ is_archived: nextArchived }).eq("id", adv.id);
+      if (error) toast.warning("Updated locally (Supabase offline: " + error.message + ")");
+      else toast.success(adv.is_archived ? "Adventure restored!" : "Adventure archived!");
+    } catch {
+      toast.warning("Updated locally (Supabase offline)");
+    }
   };
 
   // Delete (handles adventures and destinations)
   const confirmDelete = async () => {
     if (!deleteTarget) return;
     if (deleteTarget.kind === "adventure") {
-      const { error } = await supabase.from("adventures").delete().eq("id", deleteTarget.row.id);
-      if (error) toast.error("Failed to delete");
-      else toast.success("Adventure deleted permanently.");
+      const id = deleteTarget.row.id;
+      saveAdventureOverride(deleteTarget.row.slug || id, { _deleted: true });
+      setAdventures((prev) => prev.filter((a) => a.id !== id));
+      if (!String(id).startsWith("fallback-")) {
+        try {
+          const { error } = await supabase.from("adventures").delete().eq("id", id);
+          if (error) toast.warning("Removed locally (Supabase offline: " + error.message + ")");
+          else toast.success("Adventure deleted permanently.");
+        } catch {
+          toast.warning("Removed locally (Supabase offline)");
+        }
+      } else {
+        toast.success("Removed from local view.");
+      }
     } else {
-      const { error } = await supabase.from("destinations").delete().eq("id", deleteTarget.row.id);
-      if (error) toast.error("Failed to delete");
-      else toast.success("Destination deleted permanently.");
+      const id = deleteTarget.row.id;
+      setDestinations((prev) => prev.filter((d) => d.id !== id));
+      try {
+        const { error } = await supabase.from("destinations").delete().eq("id", id);
+        if (error) toast.warning("Removed locally (Supabase offline: " + error.message + ")");
+        else toast.success("Destination deleted permanently.");
+      } catch {
+        toast.warning("Removed locally (Supabase offline)");
+      }
     }
     setDeleteTarget(null);
   };
@@ -292,20 +394,28 @@ const AdminInventory = () => {
     });
     setNewMediaUrl("");
     setNewMediaType("image");
-    const { data } = await supabase
-      .from("adventure_gallery")
-      .select("*")
-      .eq("adventure_id", adv.id)
-      .order("sort_order", { ascending: true });
-    setGallery((data || []).map((g) => ({
-      id: g.id,
-      image_url: g.image_url,
-      video_url: g.video_url,
-      media_type: g.media_type,
-      caption: g.caption,
-      sort_order: g.sort_order,
-      is_featured: g.is_featured,
-    })));
+    if (String(adv.id).startsWith("fallback-")) {
+      setGallery([]);
+    } else {
+      try {
+        const { data } = await supabase
+          .from("adventure_gallery")
+          .select("*")
+          .eq("adventure_id", adv.id)
+          .order("sort_order", { ascending: true });
+        setGallery((data || []).map((g) => ({
+          id: g.id,
+          image_url: g.image_url,
+          video_url: g.video_url,
+          media_type: g.media_type,
+          caption: g.caption,
+          sort_order: g.sort_order,
+          is_featured: g.is_featured,
+        })));
+      } catch {
+        setGallery([]);
+      }
+    }
 
     const ex = loadTripExtras(adv.id || adv.slug);
     // Seed the gallery slots from the DB columns when nothing is stored locally
@@ -396,51 +506,106 @@ const AdminInventory = () => {
       gallery_urls: heroList,
       gallery_images: heroList,
     };
-    let error: { message?: string } | null = null;
-    let attempt = { ...basePayload, ...optional };
-    for (let i = 0; i < 4; i++) {
-      const res = await supabase.from("adventures").upsert(attempt as any);
-      error = res.error;
-      if (!error) break;
-      const missing = Object.keys(optional).find(
-        (k) => k in attempt && new RegExp(k, "i").test(error?.message || "")
-      );
-      if (!missing) break;
-      const next = { ...attempt };
-      delete (next as any)[missing];
-      attempt = next;
-    }
-    if (error) { toast.error("Failed to save: " + error.message); return; }
-
-
-
-    const toDelete = gallery.filter((g) => g._deleted && g.id).map((g) => g.id!);
-    const toInsert = gallery.filter((g) => g._new && !g._deleted).map((g) => ({
-      adventure_id: editTarget.id,
-      image_url: g.image_url || g.video_url || "",
-      video_url: g.video_url,
-      media_type: g.media_type,
-      caption: g.caption,
-      sort_order: g.sort_order,
-      is_featured: g.is_featured,
-    }));
-    const toReorder = gallery.filter((g) => g._reordered && g.id && !g._deleted && !g._new);
-    if (toDelete.length > 0) {
-      await supabase.from("adventure_gallery").delete().in("id", toDelete);
-    }
-    if (toInsert.length > 0) {
-      await supabase.from("adventure_gallery").insert(toInsert);
-    }
-    for (const g of toReorder) {
-      await supabase.from("adventure_gallery").update({ sort_order: g.sort_order }).eq("id", g.id!);
-    }
-
+    // Always persist local extras, price tiers, adventure overrides, and trekManagerStorage first so offline edits never fail
     try {
+      saveAdventureOverride(editTarget.slug || editTarget.id, { ...basePayload, ...optional });
       saveTripExtras(editTarget.id || editTarget.slug, extras);
+      saveTripExtras(editTarget.slug, extras);
       localStorage.setItem(`tripPriceTiers:${editTarget.id || editTarget.slug}`, JSON.stringify(priceTiers));
+      localStorage.setItem(`tripPriceTiers:${editTarget.slug}`, JSON.stringify(priceTiers));
+
+      // Sync Quick Edit heroImages & itinerary to trekManagerStorage so TrekDetail renders them immediately
+      if (editTarget.slug) {
+        const existingCustom = getLocalTrekData(editTarget.slug);
+        const syncedGallery =
+          heroList.length > 0
+            ? heroList.map((url, idx) => ({
+                url,
+                caption: existingCustom?.gallery?.[idx]?.caption || `${editForm.title} — Photo ${idx + 1}`,
+              }))
+            : existingCustom?.gallery || [];
+        const syncedItinerary =
+          extras.itinerary.length > 0
+            ? extras.itinerary.map((d, idx) => ({
+                day: d.day || idx + 1,
+                title: d.title || `Day ${d.day || idx + 1}`,
+                altitude: existingCustom?.itinerary?.[idx]?.altitude || "",
+                duration: existingCustom?.itinerary?.[idx]?.duration || "",
+                distance: d.distance || existingCustom?.itinerary?.[idx]?.distance || "",
+                description: d.detail || "",
+              }))
+            : existingCustom?.itinerary || [];
+        const syncedDaySummaries =
+          existingCustom?.daySummaries && existingCustom.daySummaries.length > 0
+            ? existingCustom.daySummaries
+            : syncedItinerary.map((d) => ({ day: d.day, title: d.title, altitude: d.altitude || "" }));
+
+        void saveTrekData(editTarget.slug, {
+          overview_text: existingCustom?.overview_text || "",
+          gallery: syncedGallery,
+          daySummaries: syncedDaySummaries,
+          itinerary: syncedItinerary,
+        });
+      }
     } catch { /* quota — non-fatal */ }
 
-    toast.success("Adventure updated!");
+    setAdventures((prev) =>
+      prev.map((a) => (a.id === editTarget.id ? { ...a, ...basePayload, ...optional } : a))
+    );
+
+    if (String(editTarget.id).startsWith("fallback-")) {
+      toast.success("Adventure saved locally (offline catalog)");
+      setEditTarget(null);
+      return;
+    }
+
+    let error: { message?: string } | null = null;
+    try {
+      let attempt = { ...basePayload, ...optional };
+      for (let i = 0; i < 4; i++) {
+        const res = await supabase.from("adventures").upsert(attempt as any);
+        error = res.error;
+        if (!error) break;
+        const missing = Object.keys(optional).find(
+          (k) => k in attempt && new RegExp(k, "i").test(error?.message || "")
+        );
+        if (!missing) break;
+        const next = { ...attempt };
+        delete (next as any)[missing];
+        attempt = next;
+      }
+
+      if (!error) {
+        const toDelete = gallery.filter((g) => g._deleted && g.id).map((g) => g.id!);
+        const toInsert = gallery.filter((g) => g._new && !g._deleted).map((g) => ({
+          adventure_id: editTarget.id,
+          image_url: g.image_url || g.video_url || "",
+          video_url: g.video_url,
+          media_type: g.media_type,
+          caption: g.caption,
+          sort_order: g.sort_order,
+          is_featured: g.is_featured,
+        }));
+        const toReorder = gallery.filter((g) => g._reordered && g.id && !g._deleted && !g._new);
+        if (toDelete.length > 0) {
+          await supabase.from("adventure_gallery").delete().in("id", toDelete);
+        }
+        if (toInsert.length > 0) {
+          await supabase.from("adventure_gallery").insert(toInsert);
+        }
+        for (const g of toReorder) {
+          await supabase.from("adventure_gallery").update({ sort_order: g.sort_order }).eq("id", g.id!);
+        }
+      }
+    } catch (e) {
+      error = { message: e instanceof Error ? e.message : "Network error" };
+    }
+
+    if (error) {
+      toast.warning("Saved locally (Supabase offline: " + error.message + ")");
+    } else {
+      toast.success("Adventure updated!");
+    }
     setEditTarget(null);
   };
 
@@ -496,6 +661,47 @@ const AdminInventory = () => {
               <p className="text-2xl font-bold">{s.value}</p>
             </div>
           ))}
+        </div>
+
+        {/* Country & Category Tabs */}
+        <div className="space-y-3 mb-6">
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-gray-400 font-semibold uppercase tracking-wider">Country:</span>
+            <div className="flex flex-wrap gap-2 bg-[#111118] border border-white/5 rounded-2xl p-1.5">
+              {countryTabs.map((c) => (
+                <button
+                  key={c}
+                  onClick={() => setCountryFilter(c)}
+                  className={`px-4 py-1.5 text-xs font-semibold rounded-xl transition-all ${
+                    countryFilter === c
+                      ? "bg-accent text-accent-foreground shadow"
+                      : "text-gray-400 hover:text-white hover:bg-white/5"
+                  }`}
+                >
+                  {c === "All" ? "All Countries" : c}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-gray-400 font-semibold uppercase tracking-wider">Category:</span>
+            <div className="flex flex-wrap gap-1.5">
+              {subCategoryTabs.map((cat) => (
+                <button
+                  key={cat}
+                  onClick={() => setSubCategoryFilter(cat)}
+                  className={`px-3 py-1 text-xs font-medium rounded-lg border transition-all ${
+                    subCategoryFilter === cat
+                      ? "bg-white/15 text-white border-white/30"
+                      : "bg-[#111118] text-gray-400 border-white/5 hover:text-white hover:bg-white/5"
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
         {/* Group Tabs */}
@@ -631,7 +837,11 @@ const AdminInventory = () => {
                         <td className="p-4 hidden lg:table-cell text-gray-400">{adv.duration_days}d</td>
                         <td className="p-4">
                           <div className="flex items-center justify-end gap-1">
-                            <Button size="sm" variant="ghost" onClick={() => openEdit(adv)} className="h-8 w-8 p-0 text-gray-400 hover:text-white hover:bg-white/5" title="Edit">
+                            <Button size="sm" variant="ghost" onClick={() => setTrekEditorTarget(adv)} className="h-8 px-2 text-blue-400 hover:text-blue-300 hover:bg-blue-500/10 gap-1 text-xs" title="Edit Overview, Photo Gallery & Dual Itinerary">
+                              <BookOpen className="h-3.5 w-3.5" />
+                              <span className="hidden xl:inline">Content</span>
+                            </Button>
+                            <Button size="sm" variant="ghost" onClick={() => openEdit(adv)} className="h-8 w-8 p-0 text-gray-400 hover:text-white hover:bg-white/5" title="Quick Edit">
                               <Edit3 className="h-3.5 w-3.5" />
                             </Button>
                             <Button size="sm" variant="ghost" onClick={() => toggleArchive(adv)} className="h-8 w-8 p-0 text-gray-400 hover:text-yellow-400 hover:bg-yellow-500/10">
@@ -1177,6 +1387,28 @@ const AdminInventory = () => {
             <Button variant="ghost" onClick={() => setEditTarget(null)} className="text-gray-400">Cancel</Button>
             <Button onClick={saveEdit} className="bg-accent text-accent-foreground hover:bg-accent/90">Save Changes</Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Rich Trek Content & Dual Itinerary Editor */}
+      <Dialog open={!!trekEditorTarget} onOpenChange={() => setTrekEditorTarget(null)}>
+        <DialogContent className="bg-[#1a1a24] border-white/10 text-white max-w-5xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <BookOpen className="h-5 w-5 text-blue-400" />
+              <span>Trek Content &amp; Itinerary — {trekEditorTarget?.title}</span>
+            </DialogTitle>
+            <DialogDescription className="text-gray-400">
+              Edit the overview narrative, 5-photo hero gallery, short day summary, and detailed day-by-day itinerary. Changes sync directly to the public trek page.
+            </DialogDescription>
+          </DialogHeader>
+          {trekEditorTarget && (
+            <TrekEditor
+              slug={trekEditorTarget.slug}
+              trekTitle={trekEditorTarget.title}
+              onSaveSuccess={() => setTrekEditorTarget(null)}
+            />
+          )}
         </DialogContent>
       </Dialog>
     </AdminLayout>

@@ -22,6 +22,7 @@ import WhatsAppButton from "@/components/WhatsAppButton";
 import BookingModal from "@/components/BookingModal";
 import { supabase } from "@/integrations/supabase/client";
 import { trips as catalogTrips } from "@/data/tripCatalog";
+import { getTrekCardImage } from "@/data/himalayanPhotos";
 
 import heroImg from "@/assets/trek-ebc-hero.jpg";
 
@@ -106,6 +107,13 @@ const difficultyColors: Record<string, string> = {
   Strenuous: "bg-red-500/10 text-red-700 border-red-200",
 };
 
+const resolveTrekImage = (slug: string, title?: string, dbImg?: string | null): string => {
+  if (dbImg && dbImg.trim().length > 0 && !dbImg.includes("default-hero") && !dbImg.includes("placeholder")) {
+    return dbImg;
+  }
+  return getTrekCardImage(title || slug, slug, fallbackImages[slug] || trekEverest);
+};
+
 const Treks = () => {
   const [allTreks, setAllTreks] = useState<Trek[]>([]);
   const [search, setSearch] = useState("");
@@ -124,7 +132,7 @@ const Treks = () => {
   const catalogAsTreks: Trek[] = useMemo(
     () =>
       catalogTrips.map((tr) => ({
-        image: fallbackImages[tr.slug] || trekEverest,
+        image: resolveTrekImage(tr.slug, tr.title, tr.heroImage),
         title: tr.title,
         slug: tr.slug,
         region: tr.region ?? "Nepal",
@@ -170,7 +178,7 @@ const Treks = () => {
         return;
       }
       const dbTreks: Trek[] = data.map((a) => ({
-        image: a.main_image || fallbackImages[a.slug] || trekEverest,
+        image: resolveTrekImage(a.slug, a.title, (a as any).thumbnail_url || a.main_image),
         title: a.title,
         slug: a.slug,
         region: a.region,
@@ -218,13 +226,13 @@ const Treks = () => {
     let results = [...allTreks];
 
     if (search) {
-      const q = search.toLowerCase();
+      const q = search.toLowerCase().trim();
       results = results.filter((t) => t.title.toLowerCase().includes(q) || t.region.toLowerCase().includes(q) || t.category.toLowerCase().includes(q));
     }
-    if (category !== "All") results = results.filter((t) => t.category === category);
-    if (country !== "All") results = results.filter((t) => t.country === country);
-    if (region !== "All") results = results.filter((t) => t.regionTag === region);
-    if (difficulty !== "All") results = results.filter((t) => t.difficulty === difficulty);
+    if (category !== "All") results = results.filter((t) => t.category.toLowerCase().trim() === category.toLowerCase().trim());
+    if (country !== "All") results = results.filter((t) => t.country.toLowerCase().trim() === country.toLowerCase().trim());
+    if (region !== "All") results = results.filter((t) => t.regionTag.toLowerCase().trim() === region.toLowerCase().trim() || t.region.toLowerCase().trim().includes(region.toLowerCase().trim()));
+    if (difficulty !== "All") results = results.filter((t) => t.difficulty.toLowerCase().trim() === difficulty.toLowerCase().trim());
     if (duration !== "All") {
       results = results.filter((t) => {
         if (duration === "1–7 days") return t.days <= 7;
@@ -234,7 +242,7 @@ const Treks = () => {
         return true;
       });
     }
-    if (season !== "All") results = results.filter((t) => t.seasonTags.includes(season));
+    if (season !== "All") results = results.filter((t) => t.seasonTags.some((s) => s.toLowerCase().trim() === season.toLowerCase().trim()));
 
     results.sort((a, b) => {
       switch (sort) {
@@ -608,10 +616,10 @@ const Treks = () => {
                 animate={{ opacity: 1 }}
               >
                 <Search className="h-12 w-12 text-muted-foreground/30 mx-auto mb-4" />
-                <h3 className="font-display text-2xl font-semibold text-foreground mb-2">No Treks Found</h3>
-                <p className="font-body text-muted-foreground mb-6">Try adjusting your filters or search terms.</p>
+                <h3 className="font-display text-2xl font-semibold text-foreground mb-2">No adventures found matching your criteria</h3>
+                <p className="font-body text-muted-foreground mb-6 max-w-md mx-auto">We couldn't find any adventures matching your selected filters. Reset your filters or search terms to browse all available Himalayan expeditions.</p>
                 <Button variant="outline" onClick={clearFilters} className="rounded-full font-body">
-                  Clear All Filters
+                  Reset All Filters
                 </Button>
               </motion.div>
             )}

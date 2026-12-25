@@ -13,7 +13,7 @@ const features = [
 
 const WhyChooseUs = () => {
   return (
-    <section id="why-choose-us" className="py-20 lg:py-28 bg-secondary/30">
+    <section id="why-choose-us" className="py-20 lg:py-28 bg-secondary/30 scroll-mt-24">
       <div className="container mx-auto px-6 lg:px-8">
         <div className="max-w-2xl mx-auto mb-10 md:mb-14 text-center">
           <p className="text-xs uppercase tracking-[0.3em] text-primary mb-3">Why Himalayan Sync</p>
@@ -22,19 +22,19 @@ const WhyChooseUs = () => {
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
           {/* Left: image */}
-          <div className="relative">
+          <div className="lg:col-span-5 h-full rounded-2xl overflow-hidden shadow-elevated">
             <img
               src={whyImage}
               alt="Himalayan trekkers on the trail with mountain backdrop"
               loading="lazy"
-              className="w-full h-auto max-h-[450px] object-cover rounded-2xl shadow-elevated"
+              className="w-full h-full object-cover rounded-2xl"
             />
           </div>
 
           {/* Right: feature cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             {features.map((feature, i) => (
               <motion.div
                 key={feature.title}

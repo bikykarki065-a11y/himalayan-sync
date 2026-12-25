@@ -32,7 +32,7 @@ export default function HeroPhotoGrid({ images, onOpen, onSeeAll, alt }: Props) 
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6 }}
-      className="md:grid md:grid-cols-2 md:gap-3 md:h-[450px] md:max-h-[450px]"
+      className="grid grid-cols-1 md:grid-cols-2 gap-3 h-[320px] sm:h-[420px] md:h-[500px] md:max-h-[500px] w-full max-w-full overflow-hidden rounded-2xl"
     >
       {/* Main feature */}
       <button

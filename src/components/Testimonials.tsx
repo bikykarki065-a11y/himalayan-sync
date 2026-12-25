@@ -22,7 +22,7 @@ const Testimonials = () => {
   }, [api]);
 
   return (
-    <section className="py-20 lg:py-32 bg-foreground relative overflow-hidden">
+    <section id="testimonials" className="py-20 lg:py-32 bg-foreground relative overflow-hidden scroll-mt-24">
       <div className="absolute top-10 right-10 opacity-5 pointer-events-none">
         <Quote className="h-64 w-64 text-primary-foreground" />
       </div>

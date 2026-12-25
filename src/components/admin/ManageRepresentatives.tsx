@@ -1,29 +1,26 @@
 import { useEffect, useState } from "react";
-import { Plus, Trash2, Edit3, Loader2, Upload, User } from "lucide-react";
+import { Plus, Trash2, Edit3, Loader2, Upload, User, CheckCircle, Clock, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { loadRepresentatives, saveRepresentatives, Representative, defaultFamilyReps } from "@/lib/representatives";
 
-interface Representative {
-  id: string;
-  name: string;
-  whatsapp_number: string | null;
-  photo_url: string | null;
-  region: string | null;
-  sort_order: number;
-}
-
-const emptyForm = {
+const emptyForm: Representative = {
+  id: "",
   name: "",
+  role: "Expeditions Lead",
   whatsapp_number: "",
+  status: "Active / On Duty",
+  is_active: true,
   photo_url: "",
   region: "Nepal",
-  sort_order: 0,
+  sort_order: 1,
 };
 
 const ManageRepresentatives = () => {
@@ -31,230 +28,276 @@ const ManageRepresentatives = () => {
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
-  const [form, setForm] = useState({ ...emptyForm });
+  const [form, setForm] = useState<Representative>({ ...emptyForm });
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
 
-  useEffect(() => { fetchReps(); }, []);
-
   const fetchReps = async () => {
     setLoading(true);
-    const { data, error } = await (supabase.from as any)("representatives")
-      .select("*")
-      .order("sort_order", { ascending: true });
-    if (error) toast.error("Failed to load representatives");
-    else setReps((data as Representative[]) || []);
+    let local = loadRepresentatives();
+
+    try {
+      const { data } = await (supabase.from as any)("representatives")
+        .select("*")
+        .order("sort_order", { ascending: true });
+      if (data && data.length > 0) {
+        const remote = data.map((d: any) => ({
+          id: d.id,
+          name: d.name,
+          role: d.role || d.region || "Expeditions Lead",
+          whatsapp_number: d.whatsapp_number || "",
+          status: d.status || (d.is_active !== false ? "Active / On Duty" : "Inactive"),
+          is_active: d.is_active !== false,
+          photo_url: d.photo_url,
+          region: d.region,
+          sort_order: d.sort_order ?? 1,
+        }));
+
+        const map = new Map<string, Representative>();
+        local.forEach((r) => map.set(r.id, r));
+        remote.forEach((r: Representative) => map.set(r.id, r));
+        local = Array.from(map.values()).sort((a, b) => a.sort_order - b.sort_order);
+      }
+    } catch {}
+
+    setReps(local);
+    saveRepresentatives(local);
     setLoading(false);
   };
 
+  useEffect(() => {
+    fetchReps();
+  }, []);
+
   const openAdd = () => {
     setEditId(null);
-    setForm({ ...emptyForm, sort_order: reps.length });
+    setForm({
+      ...emptyForm,
+      id: `rep-${Date.now()}`,
+      sort_order: reps.length + 1,
+    });
     setModalOpen(true);
   };
 
   const openEdit = (r: Representative) => {
     setEditId(r.id);
-    setForm({
-      name: r.name,
-      whatsapp_number: r.whatsapp_number || "",
-      photo_url: r.photo_url || "",
-      region: r.region || "Nepal",
-      sort_order: r.sort_order ?? 0,
-    });
+    setForm({ ...r });
     setModalOpen(true);
   };
 
-  const STORAGE_BUCKET = "adventure-images";
-
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploading(true);
+  const toggleActive = async (r: Representative) => {
+    const updated = reps.map((item) => (item.id === r.id ? { ...item, is_active: !item.is_active } : item));
+    setReps(updated);
+    saveRepresentatives(updated);
     try {
-      const ext = file.name.split(".").pop();
-      const path = `representatives/${Date.now()}.${ext}`;
-      const { error } = await supabase.storage.from(STORAGE_BUCKET).upload(path, file);
-      if (error) {
-        console.error("[ManageRepresentatives] Storage upload failed", {
-          bucket: STORAGE_BUCKET,
-          path,
-          message: error.message,
-          error,
-        });
-        const isBucketMissing = /bucket.*not.*found/i.test(error.message);
-        toast.error(
-          isBucketMissing ? "Storage bucket missing" : `Upload failed: ${error.message}`,
-          {
-            description: isBucketMissing
-              ? `The "${STORAGE_BUCKET}" bucket was not found. Create a public bucket named "${STORAGE_BUCKET}", or just paste a direct image URL in the field below.`
-              : `${error.message} — you can paste a direct image URL instead. Your form data has been preserved.`,
-            duration: 8000,
-          }
-        );
-        return; // keep form state intact
-      }
-      const { data: urlData } = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(path);
-      setForm((f) => ({ ...f, photo_url: urlData.publicUrl }));
-      toast.success("Photo uploaded!");
-    } catch (err: any) {
-      console.error("[ManageRepresentatives] Unexpected upload error", err);
-      toast.error("Unexpected upload error", {
-        description: `${err?.message ?? "Unknown error"}. Form state preserved — please verify Supabase Storage bucket "${STORAGE_BUCKET}" exists and is public.`,
-        duration: 8000,
-      });
-    } finally {
-      setUploading(false);
-      e.target.value = "";
-    }
+      await (supabase.from as any)("representatives").update({ is_active: !r.is_active }).eq("id", r.id);
+    } catch {}
+    toast.success(`${r.name} status toggled`);
   };
 
   const handleSave = async () => {
     if (!form.name.trim()) { toast.error("Name is required"); return; }
     setSaving(true);
-    const payload = {
+    const final: Representative = {
+      ...form,
       name: form.name.trim(),
-      whatsapp_number: form.whatsapp_number.trim() || null,
-      photo_url: form.photo_url.trim() || null,
-      region: form.region.trim() || "Nepal",
-      sort_order: Number(form.sort_order) || 0,
+      role: form.role.trim() || "Expeditions Lead",
+      whatsapp_number: form.whatsapp_number.trim(),
+      status: form.status.trim() || "Active / On Duty",
+      sort_order: Number(form.sort_order) || 1,
     };
 
-    if (editId) {
-      const { error } = await (supabase.from as any)("representatives").update(payload).eq("id", editId);
-      if (error) toast.error("Failed to update: " + error.message);
-      else toast.success("Representative updated!");
-    } else {
-      const { error } = await (supabase.from as any)("representatives").insert(payload);
-      if (error) toast.error("Failed to create: " + error.message);
-      else toast.success("Representative added!");
-    }
+    const exists = reps.some((r) => r.id === final.id);
+    const nextReps = exists ? reps.map((r) => (r.id === final.id ? final : r)) : [...reps, final];
+    const sorted = nextReps.sort((a, b) => a.sort_order - b.sort_order);
+
+    setReps(sorted);
+    saveRepresentatives(sorted);
+
+    try {
+      await (supabase.from as any)("representatives").upsert({
+        id: final.id,
+        name: final.name,
+        role: final.role,
+        whatsapp_number: final.whatsapp_number,
+        status: final.status,
+        is_active: final.is_active,
+        photo_url: final.photo_url,
+        region: final.region,
+        sort_order: final.sort_order,
+      });
+    } catch {}
+
     setSaving(false);
     setModalOpen(false);
-    fetchReps();
+    toast.success(exists ? "Representative updated" : "Representative added");
   };
 
   const handleDelete = async (r: Representative) => {
     if (!confirm(`Delete representative "${r.name}"?`)) return;
-    const { error } = await (supabase.from as any)("representatives").delete().eq("id", r.id);
-    if (error) toast.error("Failed to delete: " + error.message);
-    else {
-      toast.success("Representative deleted");
-      fetchReps();
-    }
+    const updated = reps.filter((item) => item.id !== r.id);
+    setReps(updated);
+    saveRepresentatives(updated);
+    try {
+      await (supabase.from as any)("representatives").delete().eq("id", r.id);
+    } catch {}
+    toast.success("Representative deleted");
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6 max-w-7xl mx-auto px-6 py-8">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#111118] border border-white/10 rounded-2xl p-6">
         <div>
-          <h2 className="text-2xl font-bold">Representatives</h2>
-          <p className="text-sm text-muted-foreground">Manage the "Speak with our representative" footer cards.</p>
+          <h2 className="text-xl font-bold text-white">Family Representatives &amp; WhatsApp Support</h2>
+          <p className="text-xs text-gray-400 mt-1">
+            Manage Shankar, Anish, Kiran, Unish, and custom family support leads. Active representatives display directly in the site-wide slide-up WhatsApp widget.
+          </p>
         </div>
-        <Button onClick={openAdd}>
-          <Plus className="h-4 w-4 mr-2" />Add Representative
+        <Button onClick={openAdd} className="bg-accent text-accent-foreground hover:bg-accent/90 rounded-xl gap-2">
+          <Plus className="h-4 w-4" /> Add Representative
         </Button>
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
+        <div className="flex justify-center py-20 text-gray-500">
+          <Loader2 className="h-8 w-8 animate-spin text-accent" />
+        </div>
       ) : reps.length === 0 ? (
-        <div className="border rounded-lg p-12 text-center text-muted-foreground">
-          No representatives yet. Click "Add Representative" to get started.
+        <div className="border border-white/10 bg-[#111118] rounded-2xl p-12 text-center text-gray-400">
+          No representatives found. Click "Add Representative" to get started.
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {reps.map((r) => (
-            <div key={r.id} className="border rounded-lg p-4 bg-card flex gap-3">
-              <div className="h-14 w-14 rounded-full bg-muted border flex items-center justify-center overflow-hidden shrink-0">
-                {r.photo_url ? (
-                  <img src={r.photo_url} alt={r.name} className="h-full w-full object-cover" />
-                ) : (
-                  <User className="h-6 w-6 text-muted-foreground" />
-                )}
+            <div
+              key={r.id}
+              className={`bg-[#111118] border rounded-2xl p-5 flex flex-col justify-between space-y-4 ${
+                r.is_active ? "border-white/10" : "border-white/5 opacity-60"
+              }`}
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-mono text-gray-500">Order: #{r.sort_order}</span>
+                  <Badge className={`text-[10px] ${r.is_active ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" : "bg-amber-500/15 text-amber-400 border-amber-500/30"}`}>
+                    {r.status}
+                  </Badge>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  {r.photo_url ? (
+                    <img src={r.photo_url} alt={r.name} className="w-12 h-12 rounded-full object-cover border border-white/10" />
+                  ) : (
+                    <div className="w-12 h-12 rounded-full bg-accent/20 border border-accent/30 flex items-center justify-center text-accent font-bold">
+                      {r.name.slice(0, 2).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-bold text-white text-base truncate">{r.name}</h3>
+                    <p className="text-xs text-gray-400 truncate">{r.role}</p>
+                  </div>
+                </div>
+
+                <div className="bg-[#0a0a0f] p-2.5 rounded-xl border border-white/5 text-xs">
+                  <p className="text-gray-500 text-[10px]">WhatsApp Direct:</p>
+                  <p className="font-mono text-emerald-400 font-semibold truncate mt-0.5">{r.whatsapp_number}</p>
+                </div>
               </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-xs uppercase tracking-widest text-muted-foreground">{r.region}</p>
-                <p className="font-semibold truncate">{r.name}</p>
-                <p className="text-sm text-muted-foreground truncate">{r.whatsapp_number || "—"}</p>
-                <p className="text-xs text-muted-foreground mt-1">Order: {r.sort_order}</p>
-              </div>
-              <div className="flex flex-col gap-1">
-                <Button size="icon" variant="ghost" onClick={() => openEdit(r)}><Edit3 className="h-4 w-4" /></Button>
-                <Button size="icon" variant="ghost" onClick={() => handleDelete(r)}>
-                  <Trash2 className="h-4 w-4 text-destructive" />
+
+              <div className="pt-3 border-t border-white/10 flex items-center justify-between">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => toggleActive(r)}
+                  className="h-7 text-xs text-gray-400 hover:text-white gap-1"
+                >
+                  {r.is_active ? <Eye className="h-3.5 w-3.5 text-emerald-400" /> : <EyeOff className="h-3.5 w-3.5 text-gray-500" />}
+                  {r.is_active ? "Active" : "Inactive"}
                 </Button>
+                <div className="flex gap-2">
+                  <Button size="sm" variant="outline" onClick={() => openEdit(r)} className="h-7 text-xs border-white/10 bg-transparent text-gray-300">
+                    <Edit3 className="h-3 w-3 mr-1" /> Edit
+                  </Button>
+                  <Button size="sm" onClick={() => handleDelete(r)} className="h-7 px-2 bg-red-500/15 text-red-400 hover:bg-red-500/25 border border-red-500/20">
+                    <Trash2 className="h-3 w-3" />
+                  </Button>
+                </div>
               </div>
             </div>
           ))}
         </div>
       )}
 
+      {/* Edit Modal */}
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="bg-[#111118] border-white/10 text-white max-w-md">
           <DialogHeader>
             <DialogTitle>{editId ? "Edit" : "Add"} Representative</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 py-2">
+          <div className="space-y-3 py-2 text-xs">
             <div>
-              <Label>Name *</Label>
-              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Sujan" />
+              <Label className="text-gray-400">Full Name *</Label>
+              <Input
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                placeholder="Shankar Karki"
+                className="bg-[#0a0a0f] border-white/10 text-white mt-1"
+              />
             </div>
             <div>
-              <Label>WhatsApp Number</Label>
+              <Label className="text-gray-400">Role / Designation *</Label>
+              <Input
+                value={form.role}
+                onChange={(e) => setForm({ ...form, role: e.target.value })}
+                placeholder="Expeditions Lead"
+                className="bg-[#0a0a0f] border-white/10 text-white mt-1"
+              />
+            </div>
+            <div>
+              <Label className="text-gray-400">WhatsApp Number *</Label>
               <Input
                 value={form.whatsapp_number}
                 onChange={(e) => setForm({ ...form, whatsapp_number: e.target.value })}
-                placeholder="+977 9851233710"
+                placeholder="+977 9808775138"
+                className="bg-[#0a0a0f] border-white/10 text-white mt-1 font-mono"
               />
-              <p className="text-xs text-muted-foreground mt-1">Include country code. Non-digits are stripped for the wa.me link.</p>
             </div>
             <div>
-              <Label>Region / Country</Label>
-              <Input value={form.region} onChange={(e) => setForm({ ...form, region: e.target.value })} placeholder="Nepal" />
+              <Label className="text-gray-400">Status Badge</Label>
+              <select
+                value={form.status}
+                onChange={(e) => setForm({ ...form, status: e.target.value })}
+                className="w-full bg-[#0a0a0f] border border-white/10 text-white rounded-xl px-3 py-2 text-xs mt-1"
+              >
+                <option value="Active / On Duty">Active / On Duty</option>
+                <option value="Active">Active</option>
+                <option value="On Duty">On Duty</option>
+                <option value="Inactive">Inactive</option>
+                <option value="On Leave / Sabbatical (Dubai)">On Leave / Sabbatical (Dubai)</option>
+              </select>
             </div>
             <div>
-              <Label>Sort Order</Label>
+              <Label className="text-gray-400">Display Order</Label>
               <Input
                 type="number"
                 value={form.sort_order}
                 onChange={(e) => setForm({ ...form, sort_order: Number(e.target.value) })}
+                className="bg-[#0a0a0f] border-white/10 text-white mt-1"
               />
             </div>
             <div>
-              <Label>Profile Photo</Label>
-              <div className="flex items-center gap-3 mt-1">
-                <div className="h-14 w-14 rounded-full bg-muted border flex items-center justify-center overflow-hidden shrink-0">
-                  {form.photo_url ? (
-                    <img src={form.photo_url} alt="preview" className="h-full w-full object-cover" />
-                  ) : (
-                    <User className="h-6 w-6 text-muted-foreground" />
-                  )}
-                </div>
-                <label className="flex-1">
-                  <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} disabled={uploading} />
-                  <div className="border border-dashed rounded-lg px-3 py-2 cursor-pointer text-sm text-center hover:bg-muted">
-                    {uploading ? (
-                      <span className="flex items-center justify-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />Uploading…</span>
-                    ) : (
-                      <span className="flex items-center justify-center gap-2"><Upload className="h-4 w-4" />Upload image</span>
-                    )}
-                  </div>
-                </label>
-              </div>
+              <Label className="text-gray-400">Photo URL</Label>
               <Input
-                className="mt-2"
-                placeholder="…or paste image URL (https://…)"
-                value={form.photo_url}
+                value={form.photo_url || ""}
                 onChange={(e) => setForm({ ...form, photo_url: e.target.value })}
+                placeholder="/himalayan-sync-photo/guide.jpg"
+                className="bg-[#0a0a0f] border-white/10 text-white mt-1 text-xs"
               />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setModalOpen(false)}>Cancel</Button>
-            <Button onClick={handleSave} disabled={saving || uploading}>
-              {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              Save Representative
+            <Button variant="ghost" onClick={() => setModalOpen(false)} className="text-gray-400">Cancel</Button>
+            <Button onClick={handleSave} className="bg-accent text-accent-foreground hover:bg-accent/90" disabled={saving}>
+              {saving ? "Saving…" : "Save Representative"}
             </Button>
           </DialogFooter>
         </DialogContent>

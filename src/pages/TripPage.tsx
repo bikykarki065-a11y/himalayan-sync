@@ -157,9 +157,29 @@ const TripPage = () => {
         }
       }
     };
-    window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  const tieredPrice = Math.round((trip?.priceFromUSD ?? 0) * tierMultiplier[tier]);
+
+  // Generated departure rows so Availability is never empty
+  const departures = useMemo(() => {
+    if (!trip) return [];
+    const today = new Date();
+    return [0, 1, 2, 3].map((i) => {
+      const start = new Date(today);
+      start.setDate(today.getDate() + 14 + i * 21);
+      const end = new Date(start);
+      end.setDate(start.getDate() + (trip.days ?? 10));
+      const fmt = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+      return {
+        window: `${fmt(start)} – ${fmt(end)}`,
+        status: i === 0 ? "Guaranteed" : i === 1 ? "Filling fast" : "Open",
+        seats: i === 1 ? 3 : 8 - i,
+        price: tieredPrice,
+      };
+    });
+  }, [trip, tieredPrice]);
 
   if (!trip) {
     return (
@@ -185,26 +205,6 @@ const TripPage = () => {
     setInquiryOpen(false);
     setForm({ name: "", email: "", message: "" });
   };
-
-  const tieredPrice = Math.round((trip.priceFromUSD ?? 0) * tierMultiplier[tier]);
-
-  // Generated departure rows so Availability is never empty
-  const departures = useMemo(() => {
-    const today = new Date();
-    return [0, 1, 2, 3].map((i) => {
-      const start = new Date(today);
-      start.setDate(today.getDate() + 14 + i * 21);
-      const end = new Date(start);
-      end.setDate(start.getDate() + (trip.days ?? 10));
-      const fmt = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-      return {
-        window: `${fmt(start)} – ${fmt(end)}`,
-        status: i === 0 ? "Guaranteed" : i === 1 ? "Filling fast" : "Open",
-        seats: i === 1 ? 3 : 8 - i,
-        price: tieredPrice,
-      };
-    });
-  }, [trip.days, tieredPrice]);
 
   return (
     <div className="min-h-screen bg-slate-950 text-white">

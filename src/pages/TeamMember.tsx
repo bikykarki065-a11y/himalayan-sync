@@ -1,5 +1,5 @@
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Briefcase, Code2, Mail, MessageCircle } from "lucide-react";
+import { ArrowLeft, Mail, MessageCircle } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,7 @@ const executives = {
   "shankar-karki": {
     name: "Shankar Karki",
     title: "Managing Director",
-    icon: Briefcase,
+    image: "/himalayan-sync-photo/shankar-karki.jpg",
     bio: [
       "Shankar Karki is the Managing Director of Himalayan Sync Treks and a veteran mountain guide with more than two decades of frontline expedition leadership across the Nepalese Himalaya. He founded the company on a simple principle: every guest is always in safe hands.",
       "After 20 years guiding under large corporate agencies, Shankar broke away from the cookie-cutter model to build an independent, honest operator focused on customized itineraries, absolute safety, and transparent premium service — from Everest Base Camp to Kanchenjunga and beyond.",
@@ -22,7 +22,7 @@ const executives = {
   "kiran-karki": {
     name: "Kiran Karki",
     title: "Chief Technology Officer",
-    icon: Code2,
+    image: "/himalayan-sync-photo/kiran-karki.jpg",
     bio: [
       "Kiran Karki leads the technology and digital operations at Himalayan Sync Treks. He engineers the platforms that keep our expeditions synchronized — from real-time tracking systems and client portals to the booking infrastructure powering our global clientele.",
       "With a background bridging modern web architecture and Himalayan tourism logistics, Kiran ensures every international guest experiences a seamless, reliable, and secure digital journey from first inquiry to summit day.",
@@ -52,7 +52,6 @@ const TeamMember = () => {
     );
   }
 
-  const Icon = exec.icon;
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
@@ -64,10 +63,15 @@ const TeamMember = () => {
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-10 bg-card border border-border rounded-2xl p-8 lg:p-12 shadow-card">
             <div className="lg:col-span-1">
-              <div className="aspect-square rounded-2xl bg-gradient-to-br from-slate-50 via-slate-100 to-sky-100 border border-border flex items-center justify-center">
-                <div className="w-28 h-28 rounded-full bg-white/90 border border-slate-200 shadow-sm flex items-center justify-center">
-                  <Icon className="h-12 w-12 text-primary" strokeWidth={1.5} />
-                </div>
+              <div className="rounded-2xl overflow-hidden shadow-sm border border-border">
+                <img
+                  src={exec.image || "/himalayan-sync-photo/default-hero.jpg"}
+                  alt={exec.name}
+                  onError={(e) => {
+                    e.currentTarget.src = "/himalayan-sync-photo/default-hero.jpg";
+                  }}
+                  className="w-full h-72 md:h-96 object-cover rounded-2xl shadow-sm"
+                />
               </div>
             </div>
             <div className="lg:col-span-2">

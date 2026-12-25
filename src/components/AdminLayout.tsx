@@ -3,23 +3,26 @@ import { useNavigate, useLocation, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
-  Package, ClipboardList, MapPin, Settings, LogOut, Menu, Mountain, Plus, Receipt, FileText, Phone, Users, HeartHandshake, Building2, Video,
+  Package, ClipboardList, MapPin, Settings, LogOut, Menu, Mountain, Plus, Receipt, FileText, Phone, Users, HeartHandshake, Building2, Video, Sliders, PhoneCall, Mail, Share2, StickyNote,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getLocalAdminSession, clearLocalAdminSession } from "@/lib/adminBypass";
+import logoImg from "@/assets/logo.jpg";
 
 const navItems = [
   { label: "Inventory", path: "/admin/inventory", icon: Package },
   { label: "Blog Manager", path: "/admin/blogs", icon: FileText },
-  { label: "Impact & Events", path: "/admin/impact", icon: HeartHandshake },
+  { label: "Impact & Events", path: "/admin/initiatives", icon: HeartHandshake },
+  { label: "Bookings / Orders", path: "/admin/bookings", icon: ClipboardList },
+  { label: "Trip Customizations", path: "/admin/customizations", icon: Sliders },
+  { label: "Callbacks & Inquiries", path: "/admin/callbacks", icon: PhoneCall },
+  { label: "Subscribers & Brochures", path: "/admin/subscribers", icon: Mail },
+  { label: "Alpine Guides & Team", path: "/admin/team", icon: Users },
+  { label: "Representatives & WhatsApp", path: "/admin/representatives", icon: Phone },
+  { label: "Social & Header Links", path: "/admin/social-links", icon: Share2 },
+  { label: "Internal Admin Notes", path: "/admin/notes", icon: StickyNote },
   { label: "Company Pages", path: "/admin/company-pages", icon: Building2 },
   { label: "Video Reviews", path: "/admin/video-reviews", icon: Video },
-
-  { label: "Bookings", path: "/admin/bookings", icon: ClipboardList },
-  { label: "Payments", path: "/admin/payments", icon: Receipt },
-  { label: "Representatives", path: "/admin/representatives", icon: Phone },
-  { label: "Alpine Guides", path: "/admin/alpine-guides", icon: Users },
-  { label: "Destinations", path: "/admin/destinations", icon: MapPin },
   { label: "Settings", path: "/admin/settings", icon: Settings },
 ];
 
@@ -71,9 +74,11 @@ const AdminLayout = ({ children, title, icon, actions }: Props) => {
     <aside className={`flex flex-col bg-white/5 backdrop-blur-md border-r border-white/10 ${className}`}>
       <div className="p-5 border-b border-white/10">
         <Link to="/admin/inventory" className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-accent/10 border border-accent/20 flex items-center justify-center">
-            <Mountain className="h-4 w-4 text-accent" />
-          </div>
+          <img
+            src={logoImg}
+            alt="Himalayan Sync"
+            className="h-10 w-auto object-contain rounded-lg bg-white p-1"
+          />
           <div>
             <p className="text-sm font-bold text-white">Himalayan Sync</p>
             <p className="text-[10px] text-gray-500 uppercase tracking-wider">Admin Panel</p>

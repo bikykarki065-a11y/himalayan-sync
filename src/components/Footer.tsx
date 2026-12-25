@@ -8,7 +8,7 @@ import SocialIcon from "@/components/SocialIcon";
 import LegalModal from "@/components/LegalModal";
 import RecommendedTrips from "@/components/RecommendedTrips";
 import { mergeSocialLinks } from "@/data/socialDefaults";
-import logoAsset from "@/assets/logo.jpg.asset.json";
+import logoImg from "@/assets/logo.jpg";
 
 const Footer = () => {
   const { config } = useConfigMap();
@@ -106,7 +106,7 @@ const Footer = () => {
             <div className="col-span-2 md:col-span-3 lg:col-span-2">
               <div className="mb-5">
                 <img
-                  src={logoAsset.url}
+                  src={logoImg}
                   alt="Himalayan Sync — Journeys That Stay With You"
                   onError={(e) => {
                     const t = e.currentTarget;
@@ -126,22 +126,6 @@ const Footer = () => {
               <p className="font-body text-sm text-primary-foreground/70 leading-relaxed mb-5 max-w-sm">
                 Connecting souls with the Himalayas since 2013. TAAN &amp; NMA licensed operator committed to sustainable, authentic mountain experiences.
               </p>
-              <div className="flex flex-wrap gap-2.5">
-                {socialButtons.map((social) => (
-                  <a
-                    key={`brand-${social.label}`}
-                    href={social.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`${social.label} — Himalayan Sync Treks`}
-                    title={social.label}
-                    className="p-2 rounded-full border border-primary-foreground/20 text-primary-foreground/60 hover:text-accent hover:border-accent transition-colors"
-                  >
-                    <SocialIcon name={social.icon} className="h-4 w-4" />
-                  </a>
-                ))}
-              </div>
-
             </div>
 
             {/* Quick Links */}
@@ -244,8 +228,9 @@ const Footer = () => {
           <div className="pt-5 md:pt-6 border-t border-primary-foreground/10 flex flex-col md:flex-row justify-between items-center gap-3 md:gap-4 text-center md:text-left">
             <p className="font-body text-xs text-primary-foreground/50">© 2026 Himalayan Sync Treks. All rights reserved. Licensed by TAAN &amp; NMA.</p>
             <div className="flex items-center gap-5 md:gap-6">
-              <button onClick={() => setLegalOpen(true)} className="font-body text-xs text-primary-foreground/50 hover:text-accent transition-colors cursor-pointer">Privacy Policy</button>
-              <button onClick={() => setLegalOpen(true)} className="font-body text-xs text-primary-foreground/50 hover:text-accent transition-colors cursor-pointer">Terms of Service</button>
+              <Link to="/privacy-policy" className="font-body text-xs text-primary-foreground/50 hover:text-accent transition-colors">Privacy Policy</Link>
+              <Link to="/terms-and-conditions" className="font-body text-xs text-primary-foreground/50 hover:text-accent transition-colors">Terms & Conditions</Link>
+              <Link to="/liability-waiver" className="font-body text-xs text-primary-foreground/50 hover:text-accent transition-colors">Liability Waiver</Link>
               <Link to="/admin/login" className="font-body text-[10px] text-primary-foreground/20 hover:text-primary-foreground/40 transition-colors">
                 <LockKeyhole className="h-3 w-3" />
               </Link>

@@ -105,6 +105,48 @@ const SortableRow = ({
   );
 };
 
+const seedImpactEvents: ImpactEvent[] = [
+  {
+    id: "impact-seed-1",
+    title: "School Supplies Drive in Thame Village",
+    slug: "school-supplies-thame-village",
+    event_month: "October 2026",
+    summary: "Distributing warm clothing, books, and solar lamps to 120 students in Thame primary school.",
+    content: "Our annual community drive provided educational materials, backpacks, and warm winter gear for high-altitude students in Thame village.",
+    featured_image: "/himalayan-sync photo/Ama Dablam Expedition 2.jpg",
+    gallery_images: [],
+    display_order: 1,
+    status: "published",
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "impact-seed-2",
+    title: "Porter Welfare & Insurance Workshop",
+    slug: "porter-welfare-insurance-workshop",
+    event_month: "September 2026",
+    summary: "Conducting high-altitude safety training and providing 100% health & medical insurance for all expedition porters.",
+    content: "Himalayan Sync hosted a comprehensive medical and gear safety workshop in Lukla for our mountain support crew.",
+    featured_image: "/himalayan-sync photo/Annapurna Circuit Trek 2.jpg",
+    gallery_images: [],
+    display_order: 2,
+    status: "published",
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "impact-seed-3",
+    title: "Everest Trail Clean-Up Expedition",
+    slug: "everest-trail-clean-up-expedition",
+    event_month: "August 2026",
+    summary: "Removing over 800kg of non-biodegradable waste from Namche Bazaar up to Everest Base Camp.",
+    content: "Together with local eco-clubs and climbing sirdars, our crew spent 10 days clearing plastic and metal waste from high camps.",
+    featured_image: "/himalayan-sync photo/Annapurna Circuit Trek 3.jpg",
+    gallery_images: [],
+    display_order: 3,
+    status: "published",
+    created_at: new Date().toISOString(),
+  },
+];
+
 const ManageImpactEvents = () => {
   const [events, setEvents] = useState<ImpactEvent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -120,9 +162,17 @@ const ManageImpactEvents = () => {
 
   const load = async () => {
     setLoading(true);
-    const { data, error } = await table().select("*").order("display_order", { ascending: true });
-    if (error) toast.error(error.message);
-    setEvents((data ?? []).map(normalise));
+    try {
+      const { data, error } = await table().select("*").order("display_order", { ascending: true });
+      if (error) toast.error(error.message);
+      if (data && data.length > 0) {
+        setEvents(data.map(normalise));
+      } else {
+        setEvents(seedImpactEvents);
+      }
+    } catch {
+      setEvents(seedImpactEvents);
+    }
     setLoading(false);
   };
 
@@ -253,13 +303,13 @@ const ManageImpactEvents = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Title</Label>
-              <Input value={draft.title} onChange={(e) => setDraft((d) => ({ ...d, title: e.target.value, slug: d.slug || slugify(e.target.value) }))} />
+              <Input className="bg-[#111118] text-white border-white/15 placeholder:text-gray-400" value={draft.title} onChange={(e) => setDraft((d) => ({ ...d, title: e.target.value, slug: d.slug || slugify(e.target.value) }))} />
               <Label>Slug</Label>
-              <Input value={draft.slug} onChange={(e) => setDraft((d) => ({ ...d, slug: slugify(e.target.value) }))} placeholder="auto from title" />
+              <Input className="bg-[#111118] text-white border-white/15 placeholder:text-gray-400" value={draft.slug} onChange={(e) => setDraft((d) => ({ ...d, slug: slugify(e.target.value) }))} placeholder="auto from title" />
               <Label>Event Month</Label>
-              <Input placeholder="October 2026" value={draft.event_month} onChange={(e) => setDraft((d) => ({ ...d, event_month: e.target.value }))} />
+              <Input className="bg-[#111118] text-white border-white/15 placeholder:text-gray-400" placeholder="October 2026" value={draft.event_month} onChange={(e) => setDraft((d) => ({ ...d, event_month: e.target.value }))} />
               <Label>Display Order</Label>
-              <Input type="number" value={draft.display_order} onChange={(e) => setDraft((d) => ({ ...d, display_order: Number(e.target.value) || 0 }))} />
+              <Input className="bg-[#111118] text-white border-white/15 placeholder:text-gray-400" type="number" value={draft.display_order} onChange={(e) => setDraft((d) => ({ ...d, display_order: Number(e.target.value) || 0 }))} />
               <div className="flex items-center gap-3 pt-2">
                 <Switch checked={draft.status === "published"} onCheckedChange={(v) => setDraft((d) => ({ ...d, status: v ? "published" : "draft" }))} />
                 <span className="text-sm">{draft.status === "published" ? "Published" : "Draft"}</span>
@@ -280,17 +330,17 @@ const ManageImpactEvents = () => {
                 <input ref={featuredRef} type="file" accept="image/*" className="hidden"
                   onChange={(e) => e.target.files?.[0] && uploadFeatured(e.target.files[0])} />
               </div>
-              <Input placeholder="…or paste image URL" value={draft.featured_image}
+              <Input className="bg-[#111118] text-white border-white/15 placeholder:text-gray-400" placeholder="…or paste image URL" value={draft.featured_image}
                 onChange={(e) => setDraft((d) => ({ ...d, featured_image: e.target.value }))} />
 
               <Label>Summary</Label>
-              <Textarea rows={3} value={draft.summary} onChange={(e) => setDraft((d) => ({ ...d, summary: e.target.value }))} placeholder="Short excerpt shown on the grid card" />
+              <Textarea className="bg-[#111118] text-white border-white/15 placeholder:text-gray-400" rows={3} value={draft.summary} onChange={(e) => setDraft((d) => ({ ...d, summary: e.target.value }))} placeholder="Short excerpt shown on the grid card" />
             </div>
           </div>
 
           <div className="space-y-2">
             <Label>Content (markdown supported)</Label>
-            <Textarea rows={8} value={draft.content} onChange={(e) => setDraft((d) => ({ ...d, content: e.target.value }))} />
+            <Textarea className="bg-[#111118] text-white border-white/15 placeholder:text-gray-400" rows={8} value={draft.content} onChange={(e) => setDraft((d) => ({ ...d, content: e.target.value }))} />
           </div>
 
           <div className="space-y-2">

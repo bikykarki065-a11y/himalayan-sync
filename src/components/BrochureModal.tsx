@@ -11,6 +11,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
 const DESTINATIONS = ["Nepal", "Bhutan", "Tibet", "India"] as const;
 
@@ -24,7 +25,7 @@ const readLog = (): BrochureLog[] => {
 };
 
 const writeLog = (log: BrochureLog[]) =>
-  localStorage.setItem(LOG_KEY, JSON.stringify(log.slice(-50)));
+  localStorage.setItem(LOG_KEY, JSON.stringify(log.slice(-100)));
 
 const BrochureModal = () => {
   const { hash, pathname, search } = useLocation();
@@ -51,17 +52,14 @@ const BrochureModal = () => {
   };
 
   const triggerDownload = () => {
-    // Generate a lightweight PDF-like text file as the catalog stub.
-    const content = `Himalayan Sync — Expedition Itinerary Catalog\n\nThank you ${form.name}.\nDestination: ${form.destination}\n\nThis catalog covers our Nepal, Bhutan, Tibet and India itineraries.\nFull glossy PDF will be emailed to ${form.email}.\n`;
-    const blob = new Blob([content], { type: "application/pdf" });
-    const url = URL.createObjectURL(blob);
+    const filename = `${form.destination.toUpperCase()} BROCHURE.pdf`;
+    const fileUrl = `/himalayan-sync photo/${encodeURIComponent(filename)}`;
     const a = document.createElement("a");
-    a.href = url;
-    a.download = `HimalayanSync-${form.destination}-Catalog.pdf`;
+    a.href = fileUrl;
+    a.download = filename;
     document.body.appendChild(a);
     a.click();
     a.remove();
-    URL.revokeObjectURL(url);
   };
 
   const onSubmit = async (e: React.FormEvent) => {
@@ -69,11 +67,24 @@ const BrochureModal = () => {
     const err = validate();
     if (err) { toast.error(err); return; }
     setSubmitting(true);
+    const createdAt = new Date().toISOString();
     const log = readLog();
-    log.push({ ...form, at: new Date().toISOString() });
+    log.push({ ...form, at: createdAt });
     writeLog(log);
+
+    try {
+      await (supabase.from as any)("brochure_requests").insert([{
+        full_name: form.name.trim(),
+        email: form.email.trim().toLowerCase(),
+        destination: form.destination,
+        created_at: createdAt,
+      }]);
+    } catch {
+      /* fallback to log */
+    }
+
     triggerDownload();
-    toast.success("Brochure on its way — download starting now.");
+    toast.success("Brochure download starting now.");
     setSubmitting(false);
     setOpen(false);
     setForm({ name: "", email: "", destination: "Nepal" });
