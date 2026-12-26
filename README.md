@@ -22,13 +22,13 @@ Please implement the following updates:
 
 
 
-## Development
+## To locally host
 
 Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+git clone https://github.com/bikykarki065-a11y/himalayan-sync
+cd himalayan-sync
+npm install
 npm run dev
 ```
