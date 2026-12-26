@@ -143,6 +143,8 @@ const TrekDetail = () => {
     return getItineraryPackageData(slug || "");
   }, [slug]);
 
+  const catTrip = useMemo(() => (slug ? tripBySlug(slug) : null), [slug]);
+
   useEffect(() => {
     if (!slug) return;
     async function fetchTrekData() {
@@ -400,8 +402,8 @@ const TrekDetail = () => {
     const resolved = resolveTrekSections(packageDoc, slug || "", title, durationDays, price, region, maxAltitude, difficulty);
     return {
       ...resolved,
-      includes: tripExtras.includes.length > 0 ? tripExtras.includes : resolved.includes,
-      excludes: tripExtras.excludes.length > 0 ? tripExtras.excludes : resolved.excludes,
+      inclusions: tripExtras.includes.length > 0 ? tripExtras.includes : resolved.inclusions,
+      exclusions: tripExtras.excludes.length > 0 ? tripExtras.excludes : resolved.exclusions,
     };
   }, [packageDoc, slug, title, durationDays, price, region, maxAltitude, difficulty, tripExtras.includes, tripExtras.excludes]);
 
